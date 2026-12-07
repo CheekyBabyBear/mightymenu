@@ -20,6 +20,7 @@ const news = require('../core/news');
 const skins = require('../core/skins');
 const mods = require('../core/mods');
 const baritone = require('../core/baritone');
+const accountSwitcher = require('../core/accountSwitcher');
 const discord = require('../core/discord');
 const clientUpdates = require('../core/clientUpdates');
 const java = require('../core/java');
@@ -283,6 +284,16 @@ function register(win) {
   handle('backups:create', (id) => clientUpdates.backupInstance(str(id, 'id', 80)));
   handle('backups:restore', (id, file) => clientUpdates.restoreBackup(str(id, 'id', 80), str(file, 'file', 200)));
   handle('backups:open', () => shell.openPath(paths.ensureDir(path.join(paths.root(), 'backups'))));
+
+  // ---- In-Game Account Switcher (Microsoft sign-in in game) ----
+  handle('ias:status', (id) => {
+    const inst = config.getInstance(str(id, 'id', 80));
+    return { installed: accountSwitcher.installedIn(path.join(config.instanceDir(inst.id), 'mods')), supported: ['fabric', 'quilt'].includes(inst.loader), prompt: config.getSettings().accountSwitcherPrompt };
+  });
+  handle('ias:install', (id) => {
+    const inst = config.getInstance(str(id, 'id', 80));
+    return accountSwitcher.install(path.join(config.instanceDir(inst.id), 'mods'), inst.mcVersion, inst.loader);
+  });
 
   // ---- Baritone ----
   handle('baritone:status', (id) => {

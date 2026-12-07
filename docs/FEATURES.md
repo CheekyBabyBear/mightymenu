@@ -49,7 +49,8 @@ Badges (shown in the Click GUI):
 | Main menu: launch, version selector | ⛔ in game | The Nexus Launcher handles versions and launching; the in-game menu shows the running version |
 | Cosmetics | 🗓 | Labelled planned on the main menu |
 | Accounts: offline names | 🟡 launcher | Singleplayer, LAN, offline-mode servers only |
-| Accounts: Microsoft | 🟡 launcher | OAuth device code (no passwords), tokens encrypted with the OS key store, never sent anywhere but Microsoft/Mojang |
+| Accounts: Microsoft (in game) | 🟡 | Through In-Game Account Switcher, which the launcher offers to install from Modrinth (SHA-512 verified) for Fabric/Quilt; Accounts entry on the Nexus main menu when it's present |
+| Accounts: Microsoft (launcher) | 🟡 launcher | Optional; needs your own Mojang-approved Azure client ID. OAuth device code (no passwords), tokens encrypted with the OS key store |
 | Skin studio | 🟡 launcher | Upload/reset through the official Minecraft Services API; Microsoft accounts only |
 | Baritone install | 🟡 launcher | Offered on NEXUS launch; verified GitHub release only, honest error if none exists for the version |
 | Discord Rich Presence | 🗓 launcher | Built; needs your own Discord application ID in Settings |

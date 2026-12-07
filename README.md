@@ -31,7 +31,7 @@ Headless CLI (same core as the app): `node src/cli.js` lists the available comma
 
 ## Use
 
-1. **Accounts**: sign in with Microsoft (OAuth device code; needs an approved Azure client ID under Settings), or add an offline name for singleplayer and offline-mode servers. Switch, verify and remove accounts, and change your skin in the **Skin studio** (Microsoft accounts only).
+1. **Accounts**: add an offline name in the launcher. For Microsoft (online-mode servers), let the launcher install **In-Game Account Switcher** and sign in from **Accounts** on the Nexus main menu. Signing in from the launcher itself also works if you have your own Mojang-approved Azure client ID (Settings). Switch, verify and remove accounts, and change your skin in the **Skin studio** (Microsoft accounts only).
 2. **Versions**: create an instance (Fabric 1.21.11 bundles Nexus Client), manage Nexus Client versions (update, activate, roll back) and config backups. **Modpacks**: import a `.mrpack`, `.nexuspack` or DawnPack.
 3. **Mods**: import, search Modrinth, enable per mode, check dependencies and conflicts, verified updates, mod profiles.
 4. **Home**: pick **NORMAL** or **NEXUS** (remembered, each with its own instance, memory and mod list), then **LAUNCH**. The launcher installs Minecraft, the loader, the correct Java and Fabric API, verifying every file by hash. In NEXUS it can offer to install Baritone (verified GitHub release) when one exists for your version.
