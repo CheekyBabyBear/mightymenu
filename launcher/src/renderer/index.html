@@ -98,14 +98,20 @@
       <h2 data-i18n="nav.accounts">Accounts</h2>
       <div class="grid2">
         <div class="glass card">
-          <h3>Microsoft account</h3>
-          <p class="muted small">Sign in through Microsoft's own page. The launcher never sees your password. Tokens are encrypted with Windows' credential protection (DPAPI) and only sent to Microsoft and Mojang.</p>
-          <div class="row gap"><button class="btn primary" id="msLogin">Sign in with Microsoft</button><button class="btn" id="msCancel" hidden data-i18n="common.cancel">Cancel</button></div>
-          <div id="msCode" class="code" hidden></div>
+          <h3>Microsoft account (in game)</h3>
+          <p class="muted small">Microsoft sign-in happens inside Minecraft with <b>In-Game Account Switcher</b>, which opens Microsoft's own sign-in page. Launch with an offline name, then open <b>Accounts</b> on the Nexus main menu to sign in. Your password never goes through Nexus.</p>
+          <div class="row gap wrap"><select id="iasInstance"></select><button class="btn primary" id="iasInstall">Install for this installation</button></div>
+          <div id="iasNote" class="small muted"></div>
+          <details class="mt" id="msLauncherBox">
+            <summary class="small">Sign in from the launcher instead (needs your own approved Azure client ID)</summary>
+            <p class="muted small">Only works once you have entered an Azure client ID that Mojang approved for Minecraft under Settings. Tokens are encrypted with Windows' credential protection (DPAPI) and only sent to Microsoft and Mojang.</p>
+            <div class="row gap"><button class="btn" id="msLogin">Sign in with Microsoft</button><button class="btn" id="msCancel" hidden data-i18n="common.cancel">Cancel</button></div>
+            <div id="msCode" class="code" hidden></div>
+          </details>
         </div>
         <div class="glass card">
           <h3>Offline name</h3>
-          <p class="muted small">Offline ("cracked") names work in singleplayer, on LAN and on servers running in offline mode only. Online-mode servers will reject them; the launcher does not try to get around that.</p>
+          <p class="muted small">Offline ("cracked") names work in singleplayer, on LAN and on servers running in offline mode only. Online-mode servers will reject them; the launcher does not try to get around that. To play on online-mode servers, sign in to Microsoft in game with In-Game Account Switcher.</p>
           <div class="row gap"><input id="offlineName" placeholder="Username" maxlength="16" /><button class="btn" id="addOffline">Add</button></div>
         </div>
       </div>
@@ -295,6 +301,7 @@
           <label class="check"><input type="checkbox" id="sLogin" /> Start with Windows (in the tray)</label>
           <label class="check"><input type="checkbox" id="sMin" /> Start minimized</label>
           <div class="field"><label>When the game starts</label><select id="sBehavior"><option value="keep">Keep the launcher open</option><option value="minimize">Minimize</option><option value="hide">Hide until the game closes</option></select></div>
+          <div class="field"><label>Account switcher prompt (offline launches)</label><select id="sIas"><option value="ask">Ask before launch</option><option value="never">Never ask</option></select></div>
           <div class="field"><label>Baritone prompt in NEXUS mode</label><select id="sBaritone"><option value="ask">Ask before launch</option><option value="never">Never ask</option></select></div>
           <h3 class="mt">Notifications</h3>
           <label class="check"><input type="checkbox" id="sNotifyUpd" /> Updates available</label>

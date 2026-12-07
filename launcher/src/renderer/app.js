@@ -177,6 +177,25 @@ $('#playRam').addEventListener('input', (e) => ($('#playRamLabel').textContent =
 $('#playRam').addEventListener('change', async (e) => { await call('settings:mode', state.mode, { memoryMb: Number(e.target.value) }); });
 $('#playInstance').addEventListener('change', async () => { await call('settings:mode', state.mode, { instance: $('#playInstance').value }); renderDashChips(); });
 
+/** With an offline name, offer In-Game Account Switcher so the player can sign in to Microsoft in game. */
+async function maybeAccountSwitcher(inst) {
+  const acc = selectedAccount();
+  if (!acc || acc.type !== 'offline' || state.settings.accountSwitcherPrompt === 'never') return true;
+  const st = await quiet('ias:status', inst.id);
+  if (!st || !st.supported || st.installed) return true;
+  const never = el('input', { type: 'checkbox', id: 'iasNever' });
+  const body = el('div', {}, el('p', {}, `You're launching with the offline name ${acc.name}. Install In-Game Account Switcher so you can sign in to your Microsoft account inside Minecraft?`),
+    el('p', { class: 'small' }, 'It comes from Modrinth for this exact Minecraft version and is checked against the published SHA-512. In game, open Accounts on the Nexus main menu. Without it, online-mode servers will not let you join.'),
+    el('label', { class: 'check' }, never, " Don't ask again"));
+  const choice = await modal('Sign in to Microsoft in game?', body, [{ label: 'Not now', value: 'no' }, { label: 'Cancel launch', value: 'cancel' }, { label: 'Yes, install', value: 'yes', primary: true }]);
+  if ($('#iasNever') && $('#iasNever').checked) state.settings = await call('settings:set', { accountSwitcherPrompt: 'never' });
+  if (choice === 'cancel') return false;
+  if (choice === 'yes') {
+    try { await installIas(inst.id); }
+    catch (e) { const f = parseErr(e); return modal('Account switcher not installed', f.message, [{ label: 'Cancel launch', value: false }, { label: 'Launch without it', value: true, primary: true }]); }
+  }
+  return true;
+}
 async function maybeBaritone(inst) {
   if (state.mode !== 'NEXUS' || inst.loader !== 'fabric' || state.settings.baritonePrompt === 'never') return true;
   const st = await quiet('baritone:status', inst.id);
@@ -199,6 +218,7 @@ $('#launchBtn').addEventListener('click', async () => {
   if (!id) return showError(new Error('Choose an instance first'));
   if (!selectedAccount()) return showError(new Error('Add an account first'));
   const inst = state.instances.find((i) => i.id === id);
+  if (!(await maybeAccountSwitcher(inst))) return;
   if (!(await maybeBaritone(inst))) return;
   $('#launchBtn').disabled = true; $('#gameLog').textContent = ''; logBuf = '';
   $('#progressCard').hidden = false;
@@ -245,6 +265,8 @@ api.on('game:exit', ({ code, crashReport }) => {
 
 // ---------------- accounts + skins ----------------
 renderers.accounts = async function renderAccounts() {
+  renderIas().catch(() => {});
+  $('#msLauncherBox').open = !!(state.settings && state.settings.msaClientId);
   state.accounts = await call('auth:list');
   const box = $('#accountList'); box.innerHTML = '';
   if (!state.accounts.accounts.length) box.append(el('div', { class: 'muted' }, 'No accounts yet.'));
@@ -262,6 +284,29 @@ renderers.accounts = async function renderAccounts() {
   renderDashChips();
   renderSkins();
 };
+async function renderIas() {
+  await refreshInstances();
+  fillInstanceSelect($('#iasInstance'), $('#playInstance').value);
+  const id = $('#iasInstance').value; const note = $('#iasNote'); const btn = $('#iasInstall');
+  if (!id) { note.textContent = 'Create an installation on the Versions page first.'; btn.disabled = true; return; }
+  const st = await quiet('ias:status', id);
+  if (!st) { note.textContent = ''; btn.disabled = false; return; }
+  btn.disabled = !st.supported || !!st.installed;
+  note.className = `small ${st.installed ? 'ok' : st.supported ? 'muted' : 'warn'}`;
+  note.textContent = st.installed ? `Installed (${st.installed}). Open Accounts on the Nexus main menu in game to sign in.` : st.supported ? 'Not installed. It comes from Modrinth and is checked against the published SHA-512 before it is saved.' : 'In-Game Account Switcher needs a Fabric or Quilt installation.';
+}
+async function installIas(id) {
+  const r = await api.invoke('ias:install', id);
+  toast(r.installed ? `Installed ${r.file}${r.fabricApi ? ` and ${r.fabricApi}` : ''}` : r.message);
+  return r;
+}
+$('#iasInstance').addEventListener('change', async () => { const st = await quiet('ias:status', $('#iasInstance').value); if (st) { $('#iasInstall').disabled = !st.supported || !!st.installed; } renderIas(); });
+$('#iasInstall').addEventListener('click', async () => {
+  const id = $('#iasInstance').value; if (!id) return;
+  $('#iasInstall').disabled = true;
+  try { await installIas(id); } catch (e) { showError(e); }
+  renderIas();
+});
 $('#addOffline').addEventListener('click', async () => { await call('auth:offline', $('#offlineName').value.trim()); $('#offlineName').value = ''; renderers.accounts(); });
 $('#msLogin').addEventListener('click', async () => {
   $('#msLogin').disabled = true; $('#msCancel').hidden = false;
@@ -682,7 +727,7 @@ renderers.settings = async function renderSettings() {
   const s = state.settings;
   $('#sTheme').value = s.theme; $('#sXmas').checked = s.christmasEffects; $('#sSnow').value = s.snowIntensity; $('#sSnowLbl').textContent = s.snowIntensity;
   $('#sBg').value = s.background; $('#sAccentMode').checked = !s.accentColor; $('#sAccent').value = s.accentColor || '#2fbf71'; $('#sAnim').value = s.animations; $('#sLang').value = s.language;
-  $('#sLogin').checked = s.openAtLogin; $('#sMin').checked = s.startMinimized; $('#sBehavior').value = s.launchBehavior; $('#sBaritone').value = s.baritonePrompt;
+  $('#sLogin').checked = s.openAtLogin; $('#sMin').checked = s.startMinimized; $('#sBehavior').value = s.launchBehavior; $('#sBaritone').value = s.baritonePrompt; $('#sIas').value = s.accountSwitcherPrompt;
   $('#sNotifyUpd').checked = s.notifyUpdates; $('#sNotifyExit').checked = s.notifyGameExit;
   $('#sAuto').checked = s.checkUpdatesOnStart; $('#sFeed').value = s.updateUrl; $('#sClientFeed').value = s.clientFeedUrl; $('#sNews').value = s.newsUrl; $('#sDl').value = s.downloadDir;
   $('#sDiscord').checked = s.discordRpc; $('#sDiscordId').value = s.discordClientId; $('#sClient').value = s.msaClientId; $('#sLog').value = s.logLevel;
@@ -696,7 +741,7 @@ $('#saveSettings').addEventListener('click', async () => {
   state.settings = await call('settings:set', {
     theme: $('#sTheme').value, christmasEffects: $('#sXmas').checked, snowIntensity: Number($('#sSnow').value), background: $('#sBg').value,
     accentColor: $('#sAccentMode').checked ? '' : $('#sAccent').value, animations: $('#sAnim').value, language: $('#sLang').value,
-    openAtLogin: $('#sLogin').checked, startMinimized: $('#sMin').checked, launchBehavior: $('#sBehavior').value, baritonePrompt: $('#sBaritone').value,
+    openAtLogin: $('#sLogin').checked, startMinimized: $('#sMin').checked, launchBehavior: $('#sBehavior').value, baritonePrompt: $('#sBaritone').value, accountSwitcherPrompt: $('#sIas').value,
     notifyUpdates: $('#sNotifyUpd').checked, notifyGameExit: $('#sNotifyExit').checked,
     checkUpdatesOnStart: $('#sAuto').checked, updateUrl: $('#sFeed').value.trim(), clientFeedUrl: $('#sClientFeed').value.trim(), newsUrl: $('#sNews').value.trim(), downloadDir: $('#sDl').value.trim(),
     discordRpc: $('#sDiscord').checked, discordClientId: $('#sDiscordId').value.trim(), msaClientId: $('#sClient').value.trim(), logLevel: $('#sLog').value,

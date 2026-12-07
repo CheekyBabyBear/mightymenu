@@ -38,6 +38,7 @@ const DEFAULTS = {
   newsUrl: '',
   clientFeedUrl: '',
   baritonePrompt: 'ask',      // ask | never
+  accountSwitcherPrompt: 'ask', // ask | never: offer In-Game Account Switcher for offline launches
   // launch
   minMemoryMb: 1024,
   width: 1280,
@@ -96,6 +97,7 @@ function setSettings(patch) {
   if (!['full', 'reduced', 'off'].includes(next.animations)) next.animations = 'full';
   if (!['keep', 'minimize', 'hide'].includes(next.launchBehavior)) next.launchBehavior = 'keep';
   if (!['ask', 'never'].includes(next.baritonePrompt)) next.baritonePrompt = 'ask';
+  if (!['ask', 'never'].includes(next.accountSwitcherPrompt)) next.accountSwitcherPrompt = 'ask';
   if (next.accentColor && !/^#[0-9a-fA-F]{6}$/.test(next.accentColor)) next.accentColor = '';
   next.modes = { NORMAL: { ...(next.modes && next.modes.NORMAL) }, NEXUS: { ...(next.modes && next.modes.NEXUS) } };
   writeJson(paths.config(), next);

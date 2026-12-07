@@ -14,6 +14,8 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
+import net.fabricmc.loader.api.FabricLoader;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -47,8 +49,19 @@ public final class NexusMainMenu extends Screen {
                 new Entry("☰", "Multiplayer", () -> new JoinMultiplayerScreen(this)));
     }
 
+    /** In-Game Account Switcher (mod id "ias"), installed by the Nexus Launcher when the player says yes. */
+    private static boolean accountSwitcher() {
+        try { return FabricLoader.getInstance().isModLoaded("ias"); } catch (Throwable t) { return false; }
+    }
+
+    /**
+     * IAS adds its account button to the vanilla title screen, so the Accounts entry opens that
+     * screen instead of reaching into IAS internals. Microsoft sign-in happens in IAS itself.
+     */
+    private Screen accountsScreen() { showVanilla = true; return new TitleScreen(); }
+
     private List<Entry> grid() {
-        return List.of(
+        List<Entry> list = new ArrayList<>(List.of(
                 new Entry("✦", "Modules", ClickGuiScreen::new),
                 new Entry("⬢", "Mod Manager", () -> new ModManagerScreen(this)),
                 new Entry("⚡", "Performance", () -> new PerformanceScreen(this)),
@@ -57,7 +70,9 @@ public final class NexusMainMenu extends Screen {
                 new Entry("✎", "HUD Editor", () -> new HudEditorScreen(this)),
                 new Entry("⚙", "Game Options", () -> new OptionsScreen(this, minecraft.options)),
                 new Entry("✉", "Changelog", () -> InfoScreen.changelog(this)),
-                new Entry("ℹ", "About", () -> InfoScreen.about(this)));
+                new Entry("ℹ", "About", () -> InfoScreen.about(this))));
+        if (accountSwitcher()) list.add(new Entry("☺", "Accounts", this::accountsScreen));
+        return list;
     }
 
     @Override
@@ -125,8 +140,14 @@ public final class NexusMainMenu extends Screen {
         Render.text(g, ver, 6, height - 12, Theme.TEXT_MUTED);
         String acc = minecraft.getUser().getName();
         int aw = Render.width(acc) + 22;
-        Render.roundRect(g, width - aw - 6, 6, width - 6, 22, 6, 0x35FFFFFF);
+        boolean ias = accountSwitcher();
+        boolean accHov = ias && Render.hovered(mx, my, width - aw - 6, 6, width - 6, 22);
+        Render.roundRect(g, width - aw - 6, 6, width - 6, 22, 6, accHov ? 0x60FFFFFF : 0x35FFFFFF);
         Render.text(g, "☺ " + acc, width - aw + 2, 10, Theme.TEXT);
+        if (ias) {
+            hits.add(new Hit(width - aw - 6, 6, width - 6, 22, () -> minecraft.setScreen(accountsScreen())));
+            if (accHov) Render.text(g, "Switch account (In-Game Account Switcher)", width - Render.width("Switch account (In-Game Account Switcher)") - 6, 26, Theme.TEXT_MUTED);
+        }
         Render.text(g, "Cosmetics: planned", width - Render.width("Cosmetics: planned") - 6, height - 12, Theme.TEXT_MUTED);
     }
 

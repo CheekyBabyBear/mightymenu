@@ -26,8 +26,10 @@ async function installLatest(slug, dir, { gameVersion, loader }) {
   if (!versions.length) throw new Error(`${slug} has no build for ${loader} ${gameVersion}`);
   const v = versions.find((x) => x.version_type === 'release') || versions[0];
   const file = v.files.find((f) => f.primary) || v.files[0];
+  if (!file || !file.hashes || !file.hashes.sha512) throw new Error(`${slug} has no published checksum; not installing it automatically`);
+  if (new URL(file.url).hostname !== 'cdn.modrinth.com') throw new Error(`Unexpected download location for ${slug}; refusing`);
   const dest = path.join(dir, path.basename(file.filename));
-  await http.download(file.url, dest, { sha512: file.hashes.sha512, sha1: file.hashes.sha1, size: file.size });
+  await http.download(file.url, dest, { sha512: file.hashes.sha512, size: file.size });
   return { dest, version: v };
 }
 

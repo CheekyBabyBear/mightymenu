@@ -231,3 +231,22 @@ test('nexuspack without version and loader takes both from the picker', async ()
   assert.strictEqual(r.instance.mcVersion, '1.21.11');
   assert.strictEqual(r.instance.loader, 'fabric');
 });
+
+test('account switcher picker only accepts verified IAS files from Modrinth', () => {
+  const ias = require('../src/core/accountSwitcher');
+  const file = (o = {}) => ({ primary: true, filename: 'IAS-9.0.8+1.21.11-fabric.jar', url: 'https://cdn.modrinth.com/data/cudtvDnd/versions/MwO8YI2m/IAS-9.0.8%2B1.21.11-fabric.jar', hashes: { sha512: 'ab' }, size: 10, ...o });
+  const ver = (o = {}) => ({ project_id: 'cudtvDnd', loaders: ['fabric', 'quilt'], version_type: 'release', version_number: '9.0.8', files: [file()], dependencies: [{ project_id: 'P7dR8mSH', dependency_type: 'required' }], ...o });
+  const hit = ias.pick([ver({ version_type: 'beta', version_number: '9.1b' }), ver()], 'fabric');
+  assert.strictEqual(hit.version, '9.0.8');
+  assert.strictEqual(hit.needsFabricApi, true);
+  assert.strictEqual(ias.pick([ver()], 'neoforge'), null);
+  assert.strictEqual(ias.pick([ver({ files: [file({ hashes: { sha1: 'x' } })] })], 'fabric'), null);
+  assert.strictEqual(ias.pick([ver({ files: [file({ url: 'https://evil.example/IAS.jar' })] })], 'fabric'), null);
+  assert.strictEqual(ias.pick([ver({ project_id: 'other' })], 'fabric'), null);
+  const dir = path.join(process.env.NEXUS_HOME, 'iasmods');
+  fs.mkdirSync(dir, { recursive: true });
+  assert.strictEqual(ias.installedIn(dir), null);
+  fs.writeFileSync(path.join(dir, 'IAS-9.0.8+1.21.11-fabric.jar.disabled'), 'x');
+  assert.ok(ias.installedIn(dir));
+  return assert.rejects(() => ias.install(path.join(dir, 'x'), '1.21.11', 'neoforge'), /Fabric and Quilt/);
+});
