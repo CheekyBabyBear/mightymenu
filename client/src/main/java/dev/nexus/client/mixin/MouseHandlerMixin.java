@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MouseHandlerMixin {
     @Inject(method = "onButton", at = @At("HEAD"))
     private void nexus$countClicks(long window, MouseButtonInfo info, int action, CallbackInfo ci) {
+        dev.nexus.client.performance.InputActivity.touch();
         if (action == 1 && Minecraft.getInstance().screen == null) ClickTracker.click(info.button());
     }
 
@@ -26,5 +27,10 @@ public abstract class MouseHandlerMixin {
             zoom.onScroll(v);
             ci.cancel();
         }
+    }
+
+    @Inject(method = "onMove", at = @At("HEAD"))
+    private void nexus$activity(long window, double x, double y, CallbackInfo ci) {
+        dev.nexus.client.performance.InputActivity.touch();
     }
 }

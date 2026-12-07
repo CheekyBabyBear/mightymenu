@@ -1,20 +1,26 @@
 :root {
-  --bg: #07070c; --panel: rgba(18, 18, 28, 0.62); --panel2: rgba(255, 255, 255, 0.04);
+  --bg: #060b14; --panel: rgba(14, 22, 36, 0.62); --panel2: rgba(255, 255, 255, 0.04);
   --line: rgba(255, 255, 255, 0.08); --text: #ececf5; --muted: #8b8ba3;
   --violet: #b45cff; --cyan: #00e1ff; --blue: #3d7bff; --green: #4cffb0; --red: #ff5470; --amber: #ffd166;
   --accent: var(--violet); --accent2: var(--cyan);
   --radius: 16px;
   font-family: "Segoe UI Variable", "Segoe UI", Inter, system-ui, sans-serif;
 }
-body.mode-NORMAL { --accent: #5ec8ff; --accent2: #4c7dff; }
-body.mode-NEXUS { --accent: #b45cff; --accent2: #00e1ff; }
+/* Winter theme: emerald for NORMAL, holly red for NEXUS, gold highlights */
+body.mode-NORMAL { --accent: #2fbf71; --accent2: #1a8f55; }
+body.mode-NEXUS { --accent: #e63946; --accent2: #b3122e; }
+:root { --gold: #ffd166; --snow: #eaf4ff; }
+.snow { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.snow i { position: absolute; top: -10px; width: 4px; height: 4px; border-radius: 50%; background: var(--snow); opacity: .7; animation: fall linear infinite; }
+@keyframes fall { to { transform: translate(var(--drift, 30px), 105vh); } }
+@media (prefers-reduced-motion: reduce) { .snow { display: none; } .orb { animation: none; } }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; font-size: 14px; }
-.bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: radial-gradient(1200px 700px at 70% -10%, #151530 0%, transparent 60%), var(--bg); }
+.bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: radial-gradient(1200px 700px at 70% -10%, #10243a 0%, transparent 60%), linear-gradient(180deg, #060b14 0%, #0b1a2c 100%); }
 .orb { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .45; animation: drift 22s ease-in-out infinite alternate; }
 .o1 { width: 520px; height: 520px; background: var(--accent); left: -120px; top: 40%; }
 .o2 { width: 460px; height: 460px; background: var(--accent2); right: -140px; top: -120px; animation-delay: -7s; }
-.o3 { width: 380px; height: 380px; background: var(--blue); right: 25%; bottom: -200px; animation-delay: -14s; opacity: .3; }
+.o3 { width: 380px; height: 380px; background: var(--gold); right: 25%; bottom: -200px; animation-delay: -14s; opacity: .3; }
 @keyframes drift { to { transform: translate(60px, -40px) scale(1.1); } }
 
 .titlebar { height: 36px; display: flex; align-items: center; gap: 14px; padding: 0 16px; -webkit-app-region: drag; border-bottom: 1px solid var(--line); background: rgba(7,7,12,.6); }

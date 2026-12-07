@@ -3,13 +3,14 @@
   "id": "nexus",
   "version": "${version}",
   "name": "Nexus Client",
-  "description": "Nexus Client - two editions in one: NORMAL (legit PvP/performance utilities) and NEXUS (advanced utility modules for servers that allow them).",
+  "description": "NEXUS CLIENT - One client. Two worlds. Unlimited control. Normal mode (performance, PvP HUD, QoL) and Nexus mode (advanced utilities that respect server rules).",
   "authors": ["Nexus Client contributors"],
   "license": "MIT",
   "icon": "assets/nexus/icon.png",
   "environment": "client",
   "entrypoints": {
-    "client": ["dev.nexus.client.NexusClient"]
+    "client": ["dev.nexus.client.NexusClient"],
+    "preLaunch": ["dev.nexus.client.NexusPreLaunch"]
   },
   "mixins": ["nexus.mixins.json"],
   "accessWidener": "nexus.accesswidener",
@@ -18,5 +19,9 @@
     "minecraft": "~${minecraft_version}",
     "java": ">=21",
     "fabric-api": "*"
+  },
+  "suggests": {
+    "baritone": "*",
+    "sodium": "*"
   }
 }

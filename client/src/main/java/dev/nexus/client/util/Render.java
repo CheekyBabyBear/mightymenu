@@ -2,6 +2,7 @@ package dev.nexus.client.util;
 
 import dev.nexus.client.NexusClient;
 import net.minecraft.client.Minecraft;
+import dev.nexus.client.gui.Theme;
 import net.minecraft.client.gui.GuiGraphics;
 
 /** Drawing helpers for the Nexus look: rounded "liquid glass" panels and accents. */
@@ -34,16 +35,42 @@ public final class Render {
         }
     }
 
+    /** Soft drop shadow: a few expanding translucent rounded rects. */
+    public static void shadow(GuiGraphics g, int x1, int y1, int x2, int y2, int r, int size) {
+        if (NexusClient.get().settings().animationLevel() == 0) size = Math.min(size, 2);
+        for (int i = size; i > 0; i--) {
+            int a = (int) (0x26 * (1 - i / (float) (size + 1)));
+            roundRect(g, x1 - i, y1 - i + 2, x2 + i, y2 + i + 2, r + i, a << 24);
+        }
+    }
+
     /**
-     * "Liquid glass" panel: translucent charcoal body, a soft top highlight
-     * and a thin accent rim. Cheap enough to draw every frame.
+     * Frosted-glass panel used everywhere in the Christmas theme: a deep winter-navy body,
+     * an icy top sheen, a faint accent rim and a soft shadow. Pure fills, no shaders, so it
+     * is cheap enough for every frame.
      */
     public static void glass(GuiGraphics g, int x1, int y1, int x2, int y2, int r) {
         int accent = NexusClient.get().accent();
-        roundRect(g, x1 - 1, y1 - 1, x2 + 1, y2 + 1, r + 1, withAlpha(accent, 0x55));
-        roundRect(g, x1, y1, x2, y2, r, 0xB0101016);
+        shadow(g, x1, y1, x2, y2, r, 4);
+        roundRect(g, x1 - 1, y1 - 1, x2 + 1, y2 + 1, r + 1, withAlpha(accent, 0x50));
+        roundRect(g, x1, y1, x2, y2, r, Theme.PANEL);
         int h = Math.max(1, (y2 - y1) / 2);
-        g.fillGradient(x1 + r, y1 + 1, x2 - r, y1 + h, 0x22FFFFFF, 0x00FFFFFF);
+        g.fillGradient(x1 + r, y1 + 1, x2 - r, y1 + h, Theme.FROST_SHEEN, 0x00FFFFFF);
+        g.fill(x1 + r, y1, x2 - r, y1 + 1, 0x40FFFFFF);
+    }
+
+    /** Smaller inner card (module rows, list entries). */
+    public static void card(GuiGraphics g, int x1, int y1, int x2, int y2, int r, boolean hovered) {
+        roundRect(g, x1, y1, x2, y2, r, hovered ? Theme.CARD_HOVER : Theme.CARD);
+        g.fill(x1 + r, y1, x2 - r, y1 + 1, 0x18FFFFFF);
+    }
+
+    /** Pill-shaped label, e.g. compatibility badges. */
+    public static int pill(GuiGraphics g, String s, int x, int y, int color) {
+        int w = width(s) + 8;
+        roundRect(g, x, y, x + w, y + 11, 5, withAlpha(color, 0x38));
+        g.drawString(Minecraft.getInstance().font, s, x + 4, y + 2, color, false);
+        return w;
     }
 
     public static void accentBar(GuiGraphics g, int x1, int y1, int x2, int y2) {

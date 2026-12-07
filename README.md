@@ -9,7 +9,7 @@ Feature ideas were taken from the module *concepts* of Meteor Client and Koi Cli
 
 ## Build
 
-Requirements: JDK 21+ (the build targets Java 21 bytecode; Gradle runs on JDK 26), Node 20+.
+Requirements: JDK 25+ to run the Gradle build (Loom 1.19.7 refuses older JVMs; the mod still targets Java 21 bytecode), Node 20+.
 
 ```powershell
 # 1. Client mod
@@ -39,3 +39,8 @@ Headless CLI (same core as the app): `node src/cli.js` lists the available comma
 Commands: `/nexus toggle|list|edition|profile|server|panic`, `/friend add|remove|list`, `/waypoint add|remove|list`.
 
 Docs: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/NEXUSPACK.md](docs/NEXUSPACK.md) · [docs/DAWNPACK.md](docs/DAWNPACK.md) · [CHECKLIST.md](CHECKLIST.md)
+
+## Status
+
+See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/FEATURES.md](docs/FEATURES.md) for what works,
+what still needs an in-game pass and what is planned.

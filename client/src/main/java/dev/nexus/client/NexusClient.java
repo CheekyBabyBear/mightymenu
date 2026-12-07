@@ -13,33 +13,21 @@ import dev.nexus.client.core.Waypoints;
 import dev.nexus.client.gui.ClickGuiScreen;
 import dev.nexus.client.module.Module;
 import dev.nexus.client.module.ModuleManager;
-import dev.nexus.client.modules.nexus.ActivityRadar;
-import dev.nexus.client.modules.nexus.AutoClicker;
-import dev.nexus.client.modules.nexus.AutoTotem;
-import dev.nexus.client.modules.nexus.Fly;
-import dev.nexus.client.modules.nexus.Panic;
-import dev.nexus.client.modules.nexus.PlayerEsp;
-import dev.nexus.client.modules.nexus.SpawnerNotifier;
-import dev.nexus.client.modules.nexus.Speed;
-import dev.nexus.client.modules.nexus.Spider;
-import dev.nexus.client.modules.nexus.Step;
-import dev.nexus.client.modules.nexus.StorageFinder;
-import dev.nexus.client.modules.nexus.Triggerbot;
-import dev.nexus.client.modules.normal.ArmorHud;
-import dev.nexus.client.modules.normal.ClockHud;
-import dev.nexus.client.modules.normal.CoordinatesHud;
-import dev.nexus.client.modules.normal.CpsHud;
-import dev.nexus.client.modules.normal.CustomCrosshair;
-import dev.nexus.client.modules.normal.FpsHud;
-import dev.nexus.client.modules.normal.Fullbright;
-import dev.nexus.client.modules.normal.Keystrokes;
-import dev.nexus.client.modules.normal.ModuleListHud;
-import dev.nexus.client.modules.normal.Optimizer;
-import dev.nexus.client.modules.normal.PingHud;
-import dev.nexus.client.modules.normal.PotionHud;
-import dev.nexus.client.modules.normal.ToggleSprint;
-import dev.nexus.client.modules.normal.WaypointsHud;
-import dev.nexus.client.modules.normal.Zoom;
+import dev.nexus.client.modules.normal.*;
+import dev.nexus.client.modules.nexus.*;
+import dev.nexus.client.modules.nexus.automation.*;
+import dev.nexus.client.modules.nexus.combat.*;
+import dev.nexus.client.modules.nexus.misc.*;
+import dev.nexus.client.modules.nexus.movement.*;
+import dev.nexus.client.modules.nexus.player.*;
+import dev.nexus.client.modules.nexus.render.*;
+import dev.nexus.client.modules.nexus.world.*;
+import dev.nexus.client.gui.NexusMainMenu;
+import dev.nexus.client.util.Render;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.minecraft.client.gui.screens.DisconnectedScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -74,6 +62,9 @@ public final class NexusClient implements ClientModInitializer {
     private KeyMapping clickGuiKey, zoomKey;
     private final Map<Integer, Boolean> keyStates = new HashMap<>();
     private int autosave;
+    private dev.nexus.client.modmanager.ModManager modManager;
+    private dev.nexus.client.config.BackupManager backups;
+    private dev.nexus.client.accounts.AccountManager accounts;
 
     public static NexusClient get() { return instance; }
     public static boolean ready() { return instance != null && instance.modules != null; }
@@ -88,6 +79,9 @@ public final class NexusClient implements ClientModInitializer {
         LOG.info("Nexus Client starting in {} edition", edition);
 
         config = new ConfigManager(mc.gameDirectory.toPath());
+        modManager = new dev.nexus.client.modmanager.ModManager(mc.gameDirectory.toPath());
+        backups = new dev.nexus.client.config.BackupManager(mc.gameDirectory.toPath());
+        accounts = new dev.nexus.client.accounts.AccountManager(mc.gameDirectory.toPath());
         modules = new ModuleManager(edition);
         registerModules();
 
@@ -101,6 +95,7 @@ public final class NexusClient implements ClientModInitializer {
         if (config.profiles(edition).isEmpty()) applyFirstRunDefaults();
 
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+        dailyBackup();
         HudElementRegistry.addLast(id("hud"), (g, delta) -> {
             if (mc.options.hideGui) return;
             modules.renderHud(g, delta.getGameTimeDeltaPartialTick(true));
@@ -110,6 +105,23 @@ public final class NexusClient implements ClientModInitializer {
             CustomCrosshair cc = modules.get(CustomCrosshair.class);
             if (cc.isEnabled()) cc.draw(g); else original.render(g, delta);
         });
+        HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD, original -> (g, delta) -> {
+            CustomScoreboard sb = modules.get(CustomScoreboard.class);
+            if (!sb.begin(g)) return;
+            try { original.render(g, delta); } finally { sb.end(g); }
+        });
+        WorldRenderEvents.AFTER_ENTITIES.register(ctx -> { if (mc.player != null) modules.renderWorld(ctx); });
+        ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
+            if (screen instanceof TitleScreen) {
+                if (NexusMainMenu.showVanilla) NexusMainMenu.showVanilla = false;
+                else if (settings.customMenu.get()) client.setScreen(new NexusMainMenu());
+            } else if (screen instanceof DisconnectedScreen) {
+                ScreenEvents.afterRender(screen).register((s, g, mx, my, d) -> {
+                    String t = modules.get(AutoReconnect.class).countdownText();
+                    if (t != null) Render.textCentered(g, t, s.width / 2, 12, 0xFFFFD166);
+                });
+            }
+        });
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(this::onJoin));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> saveAll());
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> saveAll());
@@ -118,16 +130,31 @@ public final class NexusClient implements ClientModInitializer {
 
     private void registerModules() {
         List<Module> list = List.of(
-                // NORMAL edition (also available in NEXUS)
+                // ---- NORMAL edition (also available in NEXUS, separate settings) ----
+                // HUD
                 new ModuleListHud(), new FpsHud(), new PingHud(), new CoordinatesHud(), new ClockHud(), new CpsHud(),
-                new Keystrokes(), new ArmorHud(), new PotionHud(), new WaypointsHud(),
-                new Zoom(), new Fullbright(), new CustomCrosshair(), new ToggleSprint(), new Optimizer(),
-                // NEXUS edition only
-                new Triggerbot(), new AutoClicker(), new AutoTotem(),
-                new Fly(), new Speed(), new Spider(), new Step(),
-                new PlayerEsp(),
-                new StorageFinder(), new SpawnerNotifier(), new ActivityRadar(),
-                new Panic());
+                new Keystrokes(), new ArmorHud(), new PotionHud(), new WaypointsHud(), new CustomTextHud(),
+                // Visual
+                new Zoom(), new Freelook(), new Fullbright(), new CustomCrosshair(), new CustomScoreboard(), new BetterTabList(),
+                // Utility
+                new ToggleSprint(), new ToggleSneak(), new InventoryProfiles(),
+                // Performance
+                new Optimizer(), new EntityCulling(), new ParticleLimiter(), new AdaptiveQuality(),
+                // ---- NEXUS edition only ----
+                // Combat
+                new Triggerbot(), new AutoClicker(), new AutoTotem(), new AimAssist(), new TargetHud(), new CombatHud(), new Hitboxes(),
+                // Movement
+                new Fly(), new Speed(), new Spider(), new Step(), new LongJump(), new NoSlow(), new Jesus(), new SafeWalk(), new OmniSprint(),
+                // Player
+                new AutoEat(), new AutoTool(), new ChestStealer(), new InventoryCleaner(), new FastPlace(), new FastBreak(), new AntiAfk(), new AutoReconnect(),
+                // Render
+                new PlayerEsp(), new StorageEsp(), new Tracers(), new BlockSearch(), new Freecam(),
+                // World
+                new StorageFinder(), new SpawnerNotifier(), new ActivityRadar(), new WorldInfoHud(), new LightOverlay(), new WaypointRender(),
+                // Automation (Baritone)
+                new AutoMine(), new AutoFarm(), new AutoExplore(), new AutoBuild(), new PathDisplay(),
+                // Misc
+                new NetworkInfoHud(), new EntityInfoHud(), new ModuleDebugger(), new Panic());
         list.forEach(modules::register);
     }
 
@@ -151,7 +178,21 @@ public final class NexusClient implements ClientModInitializer {
             }
         } else keyStates.clear();
         if (mc.player != null) modules.tick();
+        modules.get(AutoReconnect.class).screenTick();
         if (++autosave >= 20 * 60) { autosave = 0; saveAll(); }
+    }
+
+    /** One automatic config backup per day (kept: last 10). Runs off-thread. */
+    private void dailyBackup() {
+        java.util.concurrent.CompletableFuture.runAsync(() -> {
+            try {
+                String today = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE);
+                boolean done = backups.list().stream().anyMatch(p -> p.getFileName().toString().contains(today) && p.getFileName().toString().endsWith("-auto.zip"));
+                if (!done) backups.create("auto");
+            } catch (Exception e) {
+                LOG.warn("Daily backup failed", e);
+            }
+        });
     }
 
     private void onJoin() {
@@ -188,6 +229,9 @@ public final class NexusClient implements ClientModInitializer {
     }
 
     public Edition edition() { return edition; }
+    public dev.nexus.client.modmanager.ModManager modManager() { return modManager; }
+    public dev.nexus.client.config.BackupManager backups() { return backups; }
+    public dev.nexus.client.accounts.AccountManager accounts() { return accounts; }
     public ModuleManager modules() { return modules; }
     public ConfigManager config() { return config; }
     public ClientSettings settings() { return settings; }

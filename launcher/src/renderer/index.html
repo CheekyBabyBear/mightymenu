@@ -176,18 +176,19 @@
     <section class="page" id="page-account">
       <h2>Accounts</h2>
       <div class="glass card">
-        <div class="row gap"><button class="btn primary" id="msLogin">Sign in with Microsoft</button><button class="btn" id="msCancel" hidden>Cancel</button></div>
+        <div class="row gap"><button class="btn primary" id="msLogin">Sign in with Microsoft</button><span class="muted small">Tokens are encrypted on this PC and only sent to Microsoft and Mojang.</span><button class="btn" id="msCancel" hidden>Cancel</button></div>
         <div id="msCode" class="code" hidden></div>
       </div>
       <div class="glass card">
         <h3>Offline account</h3>
-        <p class="muted small">For single-player and LAN only. Online servers need a Microsoft account that owns Minecraft.</p>
+        <p class="muted small">Offline ("cracked") names work in singleplayer, on LAN and on servers running in offline mode only. Online-mode servers will reject them; Nexus does not try to get around that. You can also add and switch offline names in game (main menu → Accounts).</p>
         <div class="row gap"><input id="offlineName" placeholder="Username" maxlength="16" /><button class="btn" id="addOffline">Add</button></div>
       </div>
       <div class="glass card"><h3>Saved accounts</h3><div id="accountList" class="list"></div></div>
     </section>
   </main>
   <div id="toast" class="toast" hidden></div>
+  <div class="snow" id="snow" aria-hidden="true"></div>
   <script src="app.js"></script>
 </body>
 </html>
