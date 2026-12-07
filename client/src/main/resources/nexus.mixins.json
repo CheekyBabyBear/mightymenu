@@ -4,13 +4,29 @@
   "package": "dev.nexus.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "BlockEntityRenderDispatcherMixin",
+    "CameraMixin",
     "EntityMixin",
+    "EntityRenderDispatcherMixin",
+    "EntityTurnMixin",
     "FramerateLimitTrackerMixin",
+    "FreecamInputMixin",
     "GameRendererMixin",
+    "KeyboardHandlerMixin",
     "LightTextureMixin",
+    "LocalPlayerMixin",
+    "MinecraftAccessor",
+    "MinecraftAccountMixin",
+    "MinecraftFrameMixin",
     "MinecraftMixin",
     "MouseHandlerMixin",
+    "MultiPlayerGameModeAccessor",
+    "ParticleEngineMixin",
+    "PlayerEdgeMixin",
+    "PlayerTabOverlayMixin",
     "TitleScreenMixin"
   ],
-  "injectors": { "defaultRequire": 1 }
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

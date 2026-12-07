@@ -15,6 +15,8 @@ public abstract class EntityTurnMixin {
     @Inject(method = "turn", at = @At("HEAD"), cancellable = true)
     private void nexus$freelook(double dx, double dy, CallbackInfo ci) {
         if (!NexusClient.ready() || (Object) this != Minecraft.getInstance().player) return;
+        var fc = NexusClient.get().modules().get(dev.nexus.client.modules.nexus.render.Freecam.class);
+        if (fc.active()) { fc.turn(dx, dy); ci.cancel(); return; }
         Freelook f = NexusClient.get().modules().get(Freelook.class);
         if (f.active()) {
             f.turn(dx, dy);

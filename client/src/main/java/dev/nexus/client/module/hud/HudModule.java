@@ -19,7 +19,11 @@ public abstract class HudModule extends Module {
     public final BoolSetting background = add(new BoolSetting("Background", "Draw a glass panel behind the element", true));
 
     protected HudModule(String name, String description, double x, double y) {
-        super(name, description, Category.HUD);
+        this(name, description, Category.HUD, false, x, y);
+    }
+
+    protected HudModule(String name, String description, Category category, boolean restricted, double x, double y) {
+        super(name, description, category, restricted);
         this.x = x;
         this.y = y;
     }
