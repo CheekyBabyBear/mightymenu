@@ -8,7 +8,7 @@ Modules are tagged in the Click GUI:
 - MAY BREAK RULES: changes how you play (combat, movement, automation). Off on servers unless you run /nexus server allow, and only do that where the server permits it.
 
 # Accounts
-Offline names work in singleplayer, LAN and offline-mode servers only. Microsoft sign-in lives in the Nexus Launcher and is stored encrypted on this PC. Nexus never sends your tokens anywhere other than Microsoft and Mojang.
+Accounts and the NORMAL/NEXUS mode are picked in the Nexus Launcher. Offline names work in singleplayer, LAN and offline-mode servers only. Microsoft sign-in is stored with Windows' own credential protection on this PC. Nexus never sends your tokens anywhere other than Microsoft and Mojang.
 
 # Credits
 Built on Fabric. Optional integrations: Baritone, Sodium, Lithium and other performance mods are detected and shown on the Performance page. Nexus does not bundle them.

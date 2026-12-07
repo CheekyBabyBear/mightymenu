@@ -53,7 +53,6 @@ public final class NexusMainMenu extends Screen {
                 new Entry("⬢", "Mod Manager", () -> new ModManagerScreen(this)),
                 new Entry("⚡", "Performance", () -> new PerformanceScreen(this)),
                 new Entry("⛏", "Baritone", () -> new BaritoneScreen(this)),
-                new Entry("☺", "Accounts", () -> new AccountScreen(this)),
                 new Entry("▣", "Screenshots", () -> new ScreenshotScreen(this)),
                 new Entry("✎", "HUD Editor", () -> new HudEditorScreen(this)),
                 new Entry("⚙", "Game Options", () -> new OptionsScreen(this, minecraft.options)),
@@ -81,16 +80,13 @@ public final class NexusMainMenu extends Screen {
         g.pose().popMatrix();
         Render.textCentered(g, "CLIENT  ·  ❄ Winter Edition ❄", cx, top + 30, Theme.GOLD);
 
-        // edition selector  NORMAL | NEXUS
-        int sy = top + 46, sw = 90;
-        for (int i = 0; i < 2; i++) {
-            Edition e = Edition.values()[i];
-            int x1 = cx - sw + i * sw, x2 = x1 + sw;
-            boolean cur = nc.edition() == e, hov = Render.hovered(mx, my, x1, sy, x2, sy + 18);
-            Render.roundRect(g, x1 + (i == 0 ? 0 : 1), sy, x2 - (i == 0 ? 1 : 0), sy + 18, 6, cur ? e.accent : hov ? 0x60FFFFFF : 0x35FFFFFF);
-            Render.textCentered(g, e.display.toUpperCase(), (x1 + x2) / 2, sy + 5, cur ? 0xFFFFFFFF : Theme.TEXT_DIM);
-            if (!cur) hits.add(new Hit(x1, sy, x2, sy + 18, () -> nc.switchEdition(e)));
-        }
+        // mode badge (the mode is chosen in the Nexus Launcher before launch)
+        int sy = top + 46;
+        Edition e = nc.edition();
+        String badge = e.display.toUpperCase() + " MODE";
+        int bw0 = Render.width(badge) + 24;
+        Render.roundRect(g, cx - bw0 / 2, sy, cx + bw0 / 2, sy + 18, 6, e.accent);
+        Render.textCentered(g, badge, cx, sy + 5, 0xFFFFFFFF);
 
         // primary buttons
         int by = sy + 28, bw = 200;
@@ -127,12 +123,10 @@ public final class NexusMainMenu extends Screen {
         // corners: version + account
         String ver = "Minecraft " + SharedConstants.getCurrentVersion().name() + "  ·  Fabric";
         Render.text(g, ver, 6, height - 12, Theme.TEXT_MUTED);
-        String acc = minecraft.getUser().getName() + (nc.accounts().usingOffline() ? "  (offline)" : "");
+        String acc = minecraft.getUser().getName();
         int aw = Render.width(acc) + 22;
-        boolean ah = Render.hovered(mx, my, width - aw - 6, 6, width - 6, 22);
-        Render.roundRect(g, width - aw - 6, 6, width - 6, 22, 6, ah ? 0x60FFFFFF : 0x35FFFFFF);
+        Render.roundRect(g, width - aw - 6, 6, width - 6, 22, 6, 0x35FFFFFF);
         Render.text(g, "☺ " + acc, width - aw + 2, 10, Theme.TEXT);
-        hits.add(new Hit(width - aw - 6, 6, width - 6, 22, () -> minecraft.setScreen(new AccountScreen(this))));
         Render.text(g, "Cosmetics: planned", width - Render.width("Cosmetics: planned") - 6, height - 12, Theme.TEXT_MUTED);
     }
 

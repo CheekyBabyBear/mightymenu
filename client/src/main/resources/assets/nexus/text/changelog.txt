@@ -1,7 +1,7 @@
 # Winter Update (Nexus Client 2.0, Minecraft 1.21.11)
 - Christmas interface: winter backdrop with aurora and snowfall, frosted glass panels, red and emerald accents. Pick Frost, Candy Cane, Classic or Custom in Nexus settings.
-- New main menu with the NORMAL | NEXUS selector, quick tools and your account.
-- Account switcher: add offline names for singleplayer, LAN and offline-mode servers. Microsoft accounts stay in the launcher.
+- New main menu with quick tools, plus winter backgrounds behind Singleplayer, Multiplayer and Options, and rounded Nexus buttons everywhere.
+- Mode (NORMAL or NEXUS) and accounts are now chosen in the Nexus Launcher before you play.
 - Performance dashboard: average FPS, 1% and 0.1% lows, frame-time graph, memory, CPU, GPU, entities, chunks and a per-module cost profiler.
 - Dynamic FPS, Entity Culling, Particle Limiter and Adaptive Quality modules.
 - Mod Manager: see every mod, enable, disable, remove or import jars (applied on the next launch), check Modrinth for updates, mod profiles, config backups and restore.

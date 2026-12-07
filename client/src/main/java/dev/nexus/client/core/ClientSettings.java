@@ -27,6 +27,8 @@ public final class ClientSettings {
     public final BoolSetting toggleNotifications = new BoolSetting("Toggle notifications", "Show a toast when modules are toggled", true);
     public final BoolSetting customMenu = new BoolSetting("Nexus main menu", "Replace the vanilla title screen with the Nexus menu", true);
     public final BoolSetting blurBackground = new BoolSetting("GUI dimming", "Dim the world behind Nexus screens", true);
+    public final BoolSetting winterBackgrounds = new BoolSetting("Winter menu backgrounds", "Snowy night background behind Singleplayer, Multiplayer, Options and other menus", true);
+    public final BoolSetting nexusButtons = new BoolSetting("Nexus buttons", "Rounded frosted buttons in every menu instead of the stone texture", true);
     public final BoolSetting compatBadges = new BoolSetting("Server-rule badges", "Show the server-rules badge on every module", true);
 
     // Click GUI window layout (per mode, not shown on the Theme page)
@@ -37,7 +39,7 @@ public final class ClientSettings {
 
     /** Settings shown on the Theme page. */
     public List<Setting<?>> all() {
-        return List.of(theme, customAccent, customAccent2, snowfall, snowDensity, animations, toggleNotifications, customMenu, blurBackground, compatBadges);
+        return List.of(theme, customAccent, customAccent2, snowfall, snowDensity, animations, toggleNotifications, customMenu, winterBackgrounds, nexusButtons, blurBackground, compatBadges);
     }
 
     private List<Setting<?>> persisted() {

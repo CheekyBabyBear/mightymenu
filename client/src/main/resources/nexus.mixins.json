@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "BlockEntityRenderDispatcherMixin",
+    "ButtonStyleMixin",
     "CameraMixin",
     "EntityMixin",
     "EntityRenderDispatcherMixin",
@@ -16,7 +17,6 @@
     "LightTextureMixin",
     "LocalPlayerMixin",
     "MinecraftAccessor",
-    "MinecraftAccountMixin",
     "MinecraftFrameMixin",
     "MinecraftMixin",
     "MouseHandlerMixin",
@@ -24,6 +24,7 @@
     "ParticleEngineMixin",
     "PlayerEdgeMixin",
     "PlayerTabOverlayMixin",
+    "ScreenBackgroundMixin",
     "TitleScreenMixin"
   ],
   "injectors": {
