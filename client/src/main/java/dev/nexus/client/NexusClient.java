@@ -64,7 +64,6 @@ public final class NexusClient implements ClientModInitializer {
     private int autosave;
     private dev.nexus.client.modmanager.ModManager modManager;
     private dev.nexus.client.config.BackupManager backups;
-    private dev.nexus.client.accounts.AccountManager accounts;
 
     public static NexusClient get() { return instance; }
     public static boolean ready() { return instance != null && instance.modules != null; }
@@ -81,7 +80,6 @@ public final class NexusClient implements ClientModInitializer {
         config = new ConfigManager(mc.gameDirectory.toPath());
         modManager = new dev.nexus.client.modmanager.ModManager(mc.gameDirectory.toPath());
         backups = new dev.nexus.client.config.BackupManager(mc.gameDirectory.toPath());
-        accounts = new dev.nexus.client.accounts.AccountManager(mc.gameDirectory.toPath());
         modules = new ModuleManager(edition);
         registerModules();
 
@@ -208,17 +206,6 @@ public final class NexusClient implements ClientModInitializer {
         }
     }
 
-    public void switchEdition(Edition next) {
-        if (next == edition) return;
-        config.saveActive(edition);
-        modules.setEdition(next);
-        edition = next;
-        config.loadEditionState(next);
-        if (!config.loadProfile(next, config.activeProfile())) config.loadProfile(next, "default");
-        if (config.profiles(next).isEmpty()) applyFirstRunDefaults();
-        notifications.push("Edition", "Switched to " + next.display + " edition", next.accent);
-    }
-
     public void saveAll() {
         try {
             config.saveActive(edition);
@@ -231,7 +218,6 @@ public final class NexusClient implements ClientModInitializer {
     public Edition edition() { return edition; }
     public dev.nexus.client.modmanager.ModManager modManager() { return modManager; }
     public dev.nexus.client.config.BackupManager backups() { return backups; }
-    public dev.nexus.client.accounts.AccountManager accounts() { return accounts; }
     public ModuleManager modules() { return modules; }
     public ConfigManager config() { return config; }
     public ClientSettings settings() { return settings; }

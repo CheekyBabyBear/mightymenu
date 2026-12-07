@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "latestClient": "0.1.0",
+  "supported": ["1.21.11"],
+  "items": [
+    {
+      "id": "winter-update",
+      "date": "2026-12-07",
+      "type": "update",
+      "title": "The Winter Update is here",
+      "body": "A new Christmas look for the launcher and the game, a rebuilt Click GUI, a performance dashboard, a mod manager and about 30 new Nexus-mode modules.",
+      "tags": ["client", "launcher"]
+    },
+    {
+      "id": "launcher-accounts",
+      "date": "2026-12-07",
+      "type": "feature",
+      "title": "Accounts, skins and mode now live in the launcher",
+      "body": "Pick NORMAL or NEXUS mode and your account here before you play. The new skin customizer keeps a skin library and can apply skins to your Microsoft account.",
+      "tags": ["launcher"]
+    },
+    {
+      "id": "baritone-optional",
+      "date": "2026-12-07",
+      "type": "feature",
+      "title": "Baritone on request",
+      "body": "When you launch in NEXUS mode, the launcher can install Baritone for you. It only installs an official, checksum-verified release, and only if you say yes.",
+      "tags": ["nexus", "automation"]
+    },
+    {
+      "id": "versions-1-21-11",
+      "date": "2026-12-07",
+      "type": "versions",
+      "title": "Supported: Minecraft 1.21.11 (Fabric)",
+      "body": "Nexus Client runs on Fabric for Minecraft 1.21.11. Other versions launch without the client mod. 26.x support is planned.",
+      "tags": ["versions"]
+    },
+    {
+      "id": "compat-perf",
+      "date": "2026-12-07",
+      "type": "compat",
+      "title": "Works with Sodium, Lithium and friends",
+      "body": "Performance mods are detected and listed on the in-game Performance page. Nexus does not bundle them.",
+      "tags": ["mods"]
+    },
+    {
+      "id": "fix-launcher",
+      "date": "2026-12-07",
+      "type": "fix",
+      "title": "Downloads resume and can be cancelled",
+      "body": "Large downloads now continue where they stopped, every file is checked against its published checksum, and the Cancel button stops an install cleanly.",
+      "tags": ["launcher"]
+    },
+    {
+      "id": "server-rules",
+      "date": "2026-12-06",
+      "type": "announcement",
+      "title": "Play fair on servers",
+      "body": "NEXUS-mode gameplay modules stay off on multiplayer servers unless you allow that server with /nexus server allow. Only do that where the server's rules permit it.",
+      "tags": ["rules"]
+    }
+  ]
+}

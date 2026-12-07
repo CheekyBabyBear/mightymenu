@@ -35,7 +35,7 @@ public final class NexusCommands {
 
     public static void register(CommandDispatcher<FabricClientCommandSource> d) {
         d.register(literal("nexus")
-                .executes(c -> say(c, "Edition " + nc().edition().display + ". Subcommands: toggle, list, edition, profile, server, panic"))
+                .executes(c -> say(c, "Edition " + nc().edition().display + ". (pick the mode in the Nexus Launcher). Subcommands: toggle, list, profile, server, panic"))
                 .then(literal("toggle").then(argument("module", StringArgumentType.word()).suggests(MODULES).executes(c -> {
                     String n = StringArgumentType.getString(c, "module");
                     var m = nc().modules().find(n).filter(x -> x.availableIn(nc().edition()));
@@ -48,9 +48,6 @@ public final class NexusCommands {
                     for (Module m : nc().modules().modules()) sb.append(m.isEnabled() ? "§a" : "§7").append(m.name).append("§f, ");
                     return say(c, sb.toString());
                 }))
-                .then(literal("edition")
-                        .then(literal("normal").executes(c -> { nc().switchEdition(Edition.NORMAL); return say(c, "Normal edition"); }))
-                        .then(literal("nexus").executes(c -> { nc().switchEdition(Edition.NEXUS); return say(c, "Nexus edition"); })))
                 .then(literal("panic").executes(c -> { nc().modules().disableAll(); return say(c, "All modules disabled"); }))
                 .then(literal("profile")
                         .then(literal("list").executes(c -> say(c, "Profiles: " + nc().config().profiles(nc().edition()) + " (active: " + nc().config().activeProfile() + ")")))

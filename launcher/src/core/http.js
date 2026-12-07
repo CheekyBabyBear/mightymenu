@@ -5,17 +5,23 @@ const crypto = require('crypto');
 const { ensureDir } = require('./paths');
 const log = require('./logger').scoped('http');
 
-const UA = 'NexusLauncher/0.1 (+https://github.com/)';
+const UA = 'NexusLauncher/0.2';
+
+// One shared cancel switch for the current install/download batch (the UI's Cancel button).
+let controller = new AbortController();
+function cancelAll() { controller.abort(new Error('Download cancelled')); controller = new AbortController(); }
+function signal() { return controller.signal; }
 
 async function fetchWithRetry(url, opts = {}, tries = 4) {
   let last;
   for (let i = 0; i < tries; i++) {
     try {
-      const res = await fetch(url, { ...opts, headers: { 'User-Agent': UA, ...(opts.headers || {}) } });
+      const res = await fetch(url, { signal: signal(), ...opts, headers: { 'User-Agent': UA, ...(opts.headers || {}) } });
       if (res.status >= 500 || res.status === 429) throw new Error(`HTTP ${res.status} for ${url}`);
       return res;
     } catch (e) {
       last = e;
+      if (e.name === 'AbortError' || /cancelled/.test(e.message)) throw new Error('Download cancelled');
       await new Promise((r) => setTimeout(r, 400 * 2 ** i));
     }
   }
@@ -58,15 +64,29 @@ async function isValid(file, { sha1, sha256, sha512, size } = {}) {
   return true;
 }
 
-/** Downloads `url` to `dest` atomically and verifies the hash. Skips work when the file is already valid. */
+/**
+ * Downloads `url` to `dest` atomically and verifies the hash. Skips work when the file is already
+ * valid. Streams to `<dest>.part` and resumes a partial file with an HTTP Range request when the
+ * server supports it. A failed integrity check deletes the partial file.
+ */
 async function download(url, dest, expect = {}) {
   if (await isValid(dest, expect)) return false;
   ensureDir(path.dirname(dest));
-  const tmp = `${dest}.${process.pid}.part`;
-  const res = await fetchWithRetry(url);
+  const tmp = `${dest}.part`;
+  let have = 0;
+  try { have = fs.statSync(tmp).size; } catch { have = 0; }
+  if (expect.size != null && have >= expect.size) { fs.rmSync(tmp, { force: true }); have = 0; }
+  const res = await fetchWithRetry(url, have > 0 ? { headers: { Range: `bytes=${have}-` } } : {});
   if (!res.ok) throw new Error(`HTTP ${res.status} downloading ${url}`);
-  const buf = Buffer.from(await res.arrayBuffer());
-  fs.writeFileSync(tmp, buf);
+  const append = have > 0 && res.status === 206;
+  const out = fs.createWriteStream(tmp, { flags: append ? 'a' : 'w' });
+  try {
+    for await (const chunk of res.body) {
+      if (!out.write(chunk)) await new Promise((r) => out.once('drain', r));
+    }
+  } finally {
+    await new Promise((r) => out.end(r));
+  }
   if (!(await isValid(tmp, expect))) {
     fs.rmSync(tmp, { force: true });
     throw new Error(`Integrity check failed for ${url}`);
@@ -81,16 +101,19 @@ async function download(url, dest, expect = {}) {
  */
 async function downloadAll(jobs, onProgress = () => {}, concurrency = 16) {
   let i = 0, done = 0;
+  const sig = signal();
   const errors = [];
   async function worker() {
     while (i < jobs.length) {
       const job = jobs[i++];
-      try { await download(job.url, job.dest, job); } catch (e) { errors.push(e); log.error(`download failed ${job.url}`, e); }
+      if (sig.aborted) break;
+      try { await download(job.url, job.dest, job); } catch (e) { errors.push(e); if (/cancelled/.test(e.message)) break; log.error(`download failed ${job.url}`, e); }
       onProgress(++done, jobs.length, job);
     }
   }
   await Promise.all(Array.from({ length: Math.min(concurrency, jobs.length || 1) }, worker));
+  if (errors.some((e) => /cancelled/.test(e.message))) throw new Error('Download cancelled');
   if (errors.length) throw new Error(`${errors.length} download(s) failed; first: ${errors[0].message}`);
 }
 
-module.exports = { getJson, postJson, download, downloadAll, hashFile, isValid, fetchWithRetry };
+module.exports = { getJson, postJson, download, downloadAll, hashFile, isValid, fetchWithRetry, cancelAll, signal, UA };

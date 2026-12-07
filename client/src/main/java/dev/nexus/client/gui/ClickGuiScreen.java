@@ -159,7 +159,7 @@ public final class ClickGuiScreen extends Screen {
         // bottom buttons
         int bby = py2 - 38;
         button(g, mx, my, px1 + 8, bby, px1 + SIDEBAR_W - 8, bby + 14, "HUD Editor", () -> minecraft.setScreen(new HudEditorScreen(this)));
-        button(g, mx, my, px1 + 8, bby + 17, px1 + SIDEBAR_W - 8, bby + 31, "Switch edition", () -> minecraft.setScreen(new EditionScreen(this)));
+        Render.textCentered(g, "Mode is set in the launcher", px1 + SIDEBAR_W / 2, bby + 21, 0xFF7A7A90);
 
         // search bar background
         Render.roundRect(g, px1 + SIDEBAR_W + 6, py1 + 5, px1 + SIDEBAR_W + 166, py1 + 21, 5, 0x70000000);
@@ -417,7 +417,6 @@ public final class ClickGuiScreen extends Screen {
                 new Tool("⚡", "Performance", "FPS, lows, memory, CPU/GPU and module costs", () -> minecraft.setScreen(new PerformanceScreen(this))),
                 new Tool("⬢", "Mod Manager", "Mods, updates, mod profiles and config backups", () -> minecraft.setScreen(new ModManagerScreen(this))),
                 new Tool("⛏", "Baritone", "Pathing, mining, farming and building (needs Baritone)", () -> minecraft.setScreen(new BaritoneScreen(this))),
-                new Tool("☺", "Accounts", "Switch offline names; Microsoft accounts via the launcher", () -> minecraft.setScreen(new AccountScreen(this))),
                 new Tool("▣", "Screenshots", "Browse, open, copy and delete screenshots", () -> minecraft.setScreen(new ScreenshotScreen(this))),
                 new Tool("✎", "HUD Editor", "Drag and scale HUD elements", () -> minecraft.setScreen(new HudEditorScreen(this))));
         int cols = 2, gap = 6, w = (x2 - x1 - 8 - gap) / cols, h = 34;

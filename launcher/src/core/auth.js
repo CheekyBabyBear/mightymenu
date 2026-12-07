@@ -149,10 +149,26 @@ function upsert(account) {
   save();
 }
 
-function publicAccount(a) { return { type: a.type, id: a.id, name: a.name, skin: a.skin || null }; }
+function status(a) {
+  if (a.type !== 'microsoft') return 'offline';
+  if (a.expires - Date.now() > 0) return 'active';
+  return a.refreshToken ? 'refresh' : 'expired';
+}
+function publicAccount(a) { return { type: a.type, id: a.id, name: a.name, skin: a.skin || null, status: status(a) }; }
+function getFull(id) { return memory.accounts.find((a) => a.id === id) || null; }
+/** Re-checks a Microsoft account now (refreshes tokens if needed). */
+async function verify(id) {
+  const a = getFull(id);
+  if (!a) throw new Error('No such account');
+  if (a.type !== 'microsoft') return publicAccount(a);
+  a.expires = Math.min(a.expires, Date.now()); // force a refresh
+  try { await ensureFresh(a); } catch (e) { a.refreshToken = a.refreshToken || null; upsertQuiet(a); throw e; }
+  return publicAccount(a);
+}
+function upsertQuiet(account) { const sel = memory.selected; upsert(account); memory.selected = sel; save(); }
 function list() { return { accounts: memory.accounts.map(publicAccount), selected: memory.selected }; }
 function select(id) { if (memory.accounts.some((a) => a.id === id)) { memory.selected = id; save(); } return list(); }
 function remove(id) { memory.accounts = memory.accounts.filter((a) => a.id !== id); if (memory.selected === id) memory.selected = memory.accounts[0]?.id || null; save(); return list(); }
 function selectedFull() { return memory.accounts.find((a) => a.id === memory.selected) || null; }
 
-module.exports = { setCipher, load, startDeviceCode, pollDeviceCode, ensureFresh, addOffline, list, select, remove, selectedFull, offlineUuid };
+module.exports = { getFull, verify, setCipher, load, startDeviceCode, pollDeviceCode, ensureFresh, addOffline, list, select, remove, selectedFull, offlineUuid };

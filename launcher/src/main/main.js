@@ -8,8 +8,8 @@ app.setAppUserModelId('dev.nexus.launcher');
 function createWindow() {
   const win = new BrowserWindow({
     width: 1180, height: 740, minWidth: 980, minHeight: 620,
-    backgroundColor: '#07070c', frame: false, titleBarStyle: 'hidden',
-    titleBarOverlay: process.platform === 'win32' ? { color: '#07070c', symbolColor: '#c8c8d8', height: 36 } : undefined,
+    backgroundColor: '#060b14', frame: false, titleBarStyle: 'hidden',
+    titleBarOverlay: process.platform === 'win32' ? { color: '#060b14', symbolColor: '#c8c8d8', height: 36 } : undefined,
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -22,7 +22,17 @@ function createWindow() {
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   register(win);
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
-  win.once('ready-to-show', () => win.show());
+  const cfg = require('../core/config').getSettings();
+  const hidden = process.argv.includes('--hidden');
+  win.once('ready-to-show', () => { if (hidden) return; if (cfg.startMinimized) win.showInactive(), win.minimize(); else win.show(); });
+  if (hidden) {
+    // Started with Windows: live in the tray until clicked.
+    const { Tray, nativeImage } = require('electron');
+    const icon = nativeImage.createFromPath(path.join(__dirname, '..', '..', 'resources', 'icon.png'));
+    const tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon.resize({ width: 16, height: 16 }));
+    tray.setToolTip('Nexus Client');
+    tray.on('click', () => { win.show(); tray.destroy(); });
+  }
   if (process.env.NEXUS_CAPTURE_DIR) capturePages(win, process.env.NEXUS_CAPTURE_DIR);
   return win;
 }
@@ -34,20 +44,16 @@ function capturePages(win, dir) {
   win.webContents.once('did-finish-load', async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await wait(2500);
-    for (const page of ['home', 'play', 'versions', 'modpacks', 'mods', 'settings', 'account']) {
+    for (const page of ['home', 'accounts', 'versions', 'mods', 'modpacks', 'launch', 'performance', 'news', 'settings']) {
       await win.webContents.executeJavaScript(`document.querySelector('[data-page="${page}"]').click()`);
-      await wait(page === 'versions' ? 2500 : 900);
-      if (page === 'play') {
-        fs.writeFileSync(path.join(dir, 'play-normal.png'), (await win.webContents.capturePage()).toPNG());
-        await win.webContents.executeJavaScript(`document.querySelector('.tile.nexus').click()`);
+      await wait(page === 'versions' || page === 'performance' ? 2500 : 900);
+      if (page === 'home') {
+        fs.writeFileSync(path.join(dir, 'home-normal.png'), (await win.webContents.capturePage()).toPNG());
+        await win.webContents.executeJavaScript(`document.querySelector('[data-mode="NEXUS"]').click()`);
         await wait(700);
       }
       fs.writeFileSync(path.join(dir, `${page}.png`), (await win.webContents.capturePage()).toPNG());
-      if (page === 'modpacks') {
-        await win.webContents.executeJavaScript(`document.querySelector('#packList .item')?.click()`);
-        await wait(800);
-        fs.writeFileSync(path.join(dir, 'modpacks-export.png'), (await win.webContents.capturePage()).toPNG());
-      }
+
     }
     app.quit();
   });

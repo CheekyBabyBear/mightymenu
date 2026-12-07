@@ -23,7 +23,14 @@ const p = {
   instances: () => path.join(root(), 'instances'),
   natives: (id) => path.join(root(), 'natives', id),
   logs: () => path.join(root(), 'logs'),
-  cache: () => path.join(root(), 'cache'),
+  // Settings > Download location can move the cache (downloads in progress, news, skins).
+  cache: () => {
+    try {
+      const cfg = JSON.parse(fs.readFileSync(path.join(root(), 'launcher.json'), 'utf8'));
+      if (cfg.downloadDir && path.isAbsolute(cfg.downloadDir)) return cfg.downloadDir;
+    } catch { /* default */ }
+    return path.join(root(), 'cache');
+  },
   config: () => path.join(root(), 'launcher.json'),
   accounts: () => path.join(root(), 'accounts.dat'),
 };

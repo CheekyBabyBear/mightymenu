@@ -1,6 +1,6 @@
 # Nexus Client
 
-A Minecraft client plus desktop launcher with **two editions**, picked from two tiles before you launch:
+A Minecraft client plus a Christmas-themed desktop launcher with **two modes**, picked in the launcher before you play:
 
 * **NORMAL**: legit utilities: PvP HUD, keystrokes, CPS, armor/potion HUD, zoom, custom crosshair, fullbright, FPS optimizer, waypoints, profiles.
 * **NEXUS**: everything in Normal plus gameplay-affecting modules (combat, movement, ESP, world finders). These only run in single-player or on servers you've marked as allowing them (`/nexus server allow`).
@@ -31,12 +31,15 @@ Headless CLI (same core as the app): `node src/cli.js` lists the available comma
 
 ## Use
 
-1. **Account**: sign in with Microsoft (needs an approved Azure client ID under Settings), or add an offline account for single-player.
-2. **Versions**: create an instance (Fabric 1.21.11 bundles Nexus Client), or **Modpacks**: import a `.mrpack`, `.nexuspack` or DawnPack.
-3. **Play**: click **NORMAL** or **NEXUS**, choose the instance and memory, then **LAUNCH**. The launcher installs Minecraft, the loader, the correct Java and Fabric API, verifying every file by hash.
-4. In game: **Right Shift** opens the ClickGUI (search, categories, favourites, settings, keybinds, colour picker, profiles, theme, HUD editor, edition switch). **C** zooms.
+1. **Accounts**: sign in with Microsoft (OAuth device code; needs an approved Azure client ID under Settings), or add an offline name for singleplayer and offline-mode servers. Switch, verify and remove accounts, and change your skin in the **Skin studio** (Microsoft accounts only).
+2. **Versions**: create an instance (Fabric 1.21.11 bundles Nexus Client), manage Nexus Client versions (update, activate, roll back) and config backups. **Modpacks**: import a `.mrpack`, `.nexuspack` or DawnPack.
+3. **Mods**: import, search Modrinth, enable per mode, check dependencies and conflicts, verified updates, mod profiles.
+4. **Home**: pick **NORMAL** or **NEXUS** (remembered, each with its own instance, memory and mod list), then **LAUNCH**. The launcher installs Minecraft, the loader, the correct Java and Fabric API, verifying every file by hash. In NEXUS it can offer to install Baritone (verified GitHub release) when one exists for your version.
+5. In game: **Right Shift** opens the ClickGUI (search, categories, favourites, settings, keybinds, colour picker, profiles, theme, HUD editor). **C** zooms. Mode and accounts are set in the launcher only.
 
-Commands: `/nexus toggle|list|edition|profile|server|panic`, `/friend add|remove|list`, `/waypoint add|remove|list`.
+Launcher pages: Home, Accounts, Versions, Mods, Modpacks, Launch options (RAM, Java, JVM/game args, resolution, game folder), Performance, News, Settings. Optional Discord Rich Presence needs your own Discord application ID in Settings.
+
+Commands: `/nexus toggle|list|profile|server|panic`, `/friend add|remove|list`, `/waypoint add|remove|list`.
 
 Docs: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/NEXUSPACK.md](docs/NEXUSPACK.md) · [docs/DAWNPACK.md](docs/DAWNPACK.md) · [CHECKLIST.md](CHECKLIST.md)
 
