@@ -203,6 +203,34 @@ public final class ConfigManager {
         return out;
     }
 
+    /** Compact share code for the active settings: "NEXUS1:" + base64(gzip(json)). Contains no account data. */
+    public String shareCode(Edition e) throws IOException {
+        byte[] json = snapshot(e).toString().getBytes(StandardCharsets.UTF_8);
+        var bytes = new java.io.ByteArrayOutputStream();
+        try (var gz = new java.util.zip.GZIPOutputStream(bytes)) { gz.write(json); }
+        return "NEXUS1:" + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytes.toByteArray());
+    }
+
+    /** Applies a share code and saves it as a new profile. Returns the profile name. */
+    public String importShareCode(Edition e, String code, String name) throws IOException {
+        code = code.trim();
+        if (!code.startsWith("NEXUS1:")) throw new IOException("Not a Nexus share code");
+        if (code.length() > 400_000) throw new IOException("Share code too large");
+        byte[] raw = java.util.Base64.getUrlDecoder().decode(code.substring(7));
+        String json;
+        try (var gz = new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(raw))) {
+            byte[] out = gz.readNBytes(2_000_001);
+            if (out.length > 2_000_000) throw new IOException("Share code too large");
+            json = new String(out, StandardCharsets.UTF_8);
+        }
+        JsonObject o = JsonParser.parseString(json).getAsJsonObject();
+        if (o.has("edition") && !e.name().equals(o.get("edition").getAsString())) throw new IOException("Code is for the " + o.get("edition").getAsString() + " edition");
+        if (!validName(name)) name = "shared";
+        apply(e, o);
+        saveProfile(e, name);
+        return name;
+    }
+
     /** Imports a profile file from nexus/exports (or an absolute path). Only plain JSON data is read. */
     public String importProfile(Edition e, String file) throws IOException {
         Path p = Path.of(file);

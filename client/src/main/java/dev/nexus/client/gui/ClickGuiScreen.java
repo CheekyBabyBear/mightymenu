@@ -8,6 +8,9 @@ import dev.nexus.client.module.setting.BoolSetting;
 import dev.nexus.client.module.setting.ColorSetting;
 import dev.nexus.client.module.setting.KeySetting;
 import dev.nexus.client.module.setting.ModeSetting;
+import dev.nexus.client.module.setting.MultiSetting;
+import dev.nexus.client.module.setting.TextSetting;
+import dev.nexus.client.config.Presets;
 import dev.nexus.client.module.setting.NumberSetting;
 import dev.nexus.client.module.setting.Setting;
 import dev.nexus.client.util.Keys;
@@ -27,7 +30,9 @@ import java.util.Map;
 
 /**
  * The Nexus ClickGUI: category sidebar, search, module cards with expandable settings,
- * favourites, keybind editor, HSV colour picker, profiles and theme pages.
+ * favourites, recents, keybind editor, dropdowns, HSV colour picker, profiles (presets, share
+ * codes), tools and theme pages. The window can be dragged by its header and resized from the
+ * bottom-right corner; its position and size are saved per edition.
  * Everything is drawn with {@link Render} primitives so it needs no textures.
  */
 public final class ClickGuiScreen extends Screen {
@@ -49,8 +54,15 @@ public final class ClickGuiScreen extends Screen {
     private NumberSetting dragging;    // slider being dragged
     private int dragX1, dragX2;
     private ColorSetting colorDrag; private int colorPart; private int colorX1, colorX2;
-    private EditBox profileName;
+    private EditBox profileName, textEdit;
+    private TextSetting editingText;
     private String status = "";
+    // dropdown overlay (ModeSetting or MultiSetting)
+    private dev.nexus.client.module.setting.Setting<?> dropdown;
+    private int ddX1, ddX2, ddY, ddHitStart;
+    // window drag / resize
+    private boolean movingWindow, resizingWindow;
+    private double grabX, grabY;
 
     // layout cache
     private int px1, py1, px2, py2;
@@ -64,8 +76,13 @@ public final class ClickGuiScreen extends Screen {
 
     @Override
     protected void init() {
-        int w = Math.min(520, width - 20), h = Math.min(330, height - 20);
-        px1 = (width - w) / 2; py1 = (height - h) / 2; px2 = px1 + w; py2 = py1 + h;
+        var st = nc.settings();
+        int w = Math.min(st.guiW.getInt(), width - 10), h = Math.min(st.guiH.getInt(), height - 10);
+        w = Math.max(360, w); h = Math.max(220, h);
+        int x = st.guiX.getInt() < 0 ? (width - w) / 2 : st.guiX.getInt();
+        int y = st.guiY.getInt() < 0 ? (height - h) / 2 : st.guiY.getInt();
+        x = Math.max(0, Math.min(width - w, x)); y = Math.max(0, Math.min(height - h, y));
+        px1 = x; py1 = y; px2 = px1 + w; py2 = py1 + h;
         if (!nc.modules().categories().contains(page.category) && page.special == null) page = new Page(Category.HUD, null);
         String prev = search == null ? "" : search.getValue();
         search = new EditBox(font, px1 + SIDEBAR_W + 10, py1 + 8, 150, 14, Component.literal("Search"));
@@ -79,18 +96,35 @@ public final class ClickGuiScreen extends Screen {
         profileName.setMaxLength(32);
         profileName.visible = "Profiles".equals(page.special);
         addRenderableWidget(profileName);
+        textEdit = new EditBox(font, 0, 0, 120, 12, Component.literal("Value"));
+        textEdit.setBordered(false);
+        textEdit.setMaxLength(512);
+        textEdit.visible = false;
+        addRenderableWidget(textEdit);
+    }
+
+    private void commitText() {
+        if (editingText != null) { editingText.set(textEdit.getValue()); status = "Saved " + editingText.name; }
+        editingText = null;
+        textEdit.visible = false;
+        textEdit.setFocused(false);
     }
 
     @Override public boolean isPauseScreen() { return false; }
 
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
-        if (nc.settings().blurBackground.get()) g.fillGradient(0, 0, width, height, 0x90000000, 0xB0050510);
+        if (minecraft.level == null) Snowfall.winterBackground(g, width, height);
+        else {
+            if (nc.settings().blurBackground.get()) g.fillGradient(0, 0, width, height, 0x90000000, 0xB0050510);
+            Snowfall.render(g, width, height);
+        }
     }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float delta) {
-        open = Render.approach(open, 1f, 0.18f);
+        int anim = nc.settings().animationLevel();
+        open = anim == 0 ? 1 : Render.approach(open, 1f, anim == 2 ? 0.1f : 0.18f);
         scroll = Render.approach((float) scroll, (float) scrollTarget, 0.3f);
         hits.clear();
         int accent = nc.accent(), accent2 = nc.accent2();
@@ -103,6 +137,7 @@ public final class ClickGuiScreen extends Screen {
         Render.roundRect(g, px1, py1, px1 + SIDEBAR_W, py2, 10, 0x60000000);
 
         // logo + edition badge
+        Render.text(g, "❄", px1 + SIDEBAR_W - 16, py1 + 10, Theme.SNOW);
         Render.text(g, "NEXUS", px1 + 12, py1 + 10, accent);
         Render.text(g, "CLIENT", px1 + 12 + Render.width("NEXUS "), py1 + 10, 0xFFFFFFFF);
         Edition e = nc.edition();
@@ -112,11 +147,14 @@ public final class ClickGuiScreen extends Screen {
 
         // sidebar entries
         int y = py1 + 46;
-        y = sidebarEntry(g, mx, my, y, "★ Favorites", new Page(null, "Favorites"));
-        for (Category c : nc.modules().categories()) y = sidebarEntry(g, mx, my, y, c.display, new Page(c, null));
-        y += 4;
-        y = sidebarEntry(g, mx, my, y, "Profiles", new Page(null, "Profiles"));
-        y = sidebarEntry(g, mx, my, y, "Theme", new Page(null, "Theme"));
+        int compact = py2 - py1 < 300 ? 13 : 15;
+        y = sidebarEntry(g, mx, my, y, "★ Favorites", new Page(null, "Favorites"), compact);
+        y = sidebarEntry(g, mx, my, y, "↺ Recent", new Page(null, "Recent"), compact);
+        for (Category c : nc.modules().categories()) y = sidebarEntry(g, mx, my, y, c.icon + " " + c.display, new Page(c, null), compact);
+        y += 3;
+        y = sidebarEntry(g, mx, my, y, "Tools", new Page(null, "Tools"), compact);
+        y = sidebarEntry(g, mx, my, y, "Profiles", new Page(null, "Profiles"), compact);
+        y = sidebarEntry(g, mx, my, y, "Theme", new Page(null, "Theme"), compact);
 
         // bottom buttons
         int bby = py2 - 38;
@@ -136,11 +174,19 @@ public final class ClickGuiScreen extends Screen {
         g.enableScissor(cx1, cy1, cx2, cy2);
         if (!search.getValue().isBlank()) drawModules(g, mx, my, cx1, cy1, cx2, cy2, nc.modules().search(search.getValue()));
         else if ("Favorites".equals(page.special)) drawModules(g, mx, my, cx1, cy1, cx2, cy2, nc.modules().modules().stream().filter(Module::isFavorite).toList());
+        else if ("Recent".equals(page.special)) drawModules(g, mx, my, cx1, cy1, cx2, cy2, nc.modules().recent());
+        else if ("Tools".equals(page.special)) drawTools(g, mx, my, cx1, cy1, cx2);
         else if ("Profiles".equals(page.special)) drawProfiles(g, mx, my, cx1, cy1, cx2);
         else if ("Theme".equals(page.special)) drawSettingsList(g, mx, my, cx1 + 4, cy1 + 4, cx2 - 4, nc.settings().all(), null);
         else drawModules(g, mx, my, cx1, cy1, cx2, cy2, nc.modules().byCategory(page.category));
         g.disableScissor();
-        if (!status.isEmpty()) Render.text(g, status, cx1 + 4, py2 - 4 - 9, 0xFF8888A0);
+        drawDropdown(g, mx, my);
+        if (editingText != null && !textEdit.visible) commitText();
+        // resize grip
+        boolean grip = Render.hovered(mx, my, px2 - 10, py2 - 10, px2, py2);
+        for (int i = 0; i < 3; i++) g.fill(px2 - 4 - i * 3, py2 - 3, px2 - 3 - i * 3, py2 - 2, grip ? accent : 0x80FFFFFF);
+        for (int i = 0; i < 3; i++) g.fill(px2 - 3, py2 - 4 - i * 3, px2 - 2, py2 - 3 - i * 3, grip ? accent : 0x80FFFFFF);
+        if (!status.isEmpty()) Render.text(g, trim(status, px2 - cx1 - 24), cx1 + 4, py2 - 4 - 9, 0xFF8888A0);
         g.pose().popMatrix();
 
         super.render(g, mx, my, delta);
@@ -148,15 +194,15 @@ public final class ClickGuiScreen extends Screen {
         g.fill(px1 + 12, py1, px2 - 12, py1 + 1, Render.withAlpha(accent2, 0xAA));
     }
 
-    private int sidebarEntry(GuiGraphics g, int mx, int my, int y, String label, Page target) {
+    private int sidebarEntry(GuiGraphics g, int mx, int my, int y, String label, Page target, int step) {
         boolean sel = search.getValue().isBlank() && ((target.special != null && target.special.equals(page.special)) || (target.special == null && page.special == null && target.category == page.category));
         boolean hov = Render.hovered(mx, my, px1 + 6, y, px1 + SIDEBAR_W - 6, y + 15);
         if (sel) Render.roundRect(g, px1 + 6, y, px1 + SIDEBAR_W - 6, y + 15, 4, Render.withAlpha(nc.accent(), 0x50));
         else if (hov) Render.roundRect(g, px1 + 6, y, px1 + SIDEBAR_W - 6, y + 15, 4, 0x30FFFFFF);
         if (sel) g.fill(px1 + 6, y + 3, px1 + 8, y + 12, nc.accent());
         Render.text(g, label, px1 + 13, y + 4, sel ? 0xFFFFFFFF : 0xFFB8B8C8);
-        hits.add(new Hit(px1 + 6, y, px1 + SIDEBAR_W - 6, y + 15, () -> { page = target; lastPage = target; search.setValue(""); scrollTarget = 0; status = ""; }, null));
-        return y + 17;
+        hits.add(new Hit(px1 + 6, y, px1 + SIDEBAR_W - 6, y + 15, () -> { page = target; lastPage = target; search.setValue(""); scrollTarget = 0; status = ""; dropdown = null; commitText(); }, null));
+        return y + step + 2;
     }
 
     private void button(GuiGraphics g, int mx, int my, int x1, int y1, int x2, int y2, String label, Runnable r) {
@@ -184,7 +230,13 @@ public final class ClickGuiScreen extends Screen {
                 toggleAnim.put(m, ta);
                 if (ta > 0.01f) g.fill(x1 + 2, y + 4, x1 + 4, y + ROW_H - 6, Render.alpha(nc.accent(), ta));
                 Render.text(g, m.name, x1 + 10, y + 3, m.isEnabled() ? 0xFFFFFFFF : 0xFFC8C8D8);
-                if (m.restricted) Render.text(g, "⚠", x1 + 12 + Render.width(m.name), y + 3, 0xFFFFD166);
+                if (nc.settings().compatBadges.get()) {
+                    int bxx = x1 + 14 + Render.width(m.name);
+                    g.pose().pushMatrix(); g.pose().translate(bxx, y + 3); g.pose().scale(0.7f, 0.7f);
+                    Render.pill(g, m.compat.label, 0, 0, m.compat.color);
+                    g.pose().popMatrix();
+                    if (hov) status = m.compat.explanation + (m.compatibilityNote() != null ? "  " + m.compatibilityNote() : "");
+                } else if (m.restricted) Render.text(g, "⚠", x1 + 12 + Render.width(m.name), y + 3, 0xFFFFD166);
                 Render.text(g, trim(m.description, x2 - x1 - 90), x1 + 10, y + 12, 0xFF7A7A90);
                 // toggle switch
                 int sx = x2 - 34, sy = y + 6;
@@ -245,9 +297,33 @@ public final class ClickGuiScreen extends Screen {
                 final int fx1 = sx1, fx2 = sx2;
                 hits.add(new Hit(sx1 - 4, y, sx2 + 4, y + SET_H, () -> { dragging = n; dragX1 = fx1; dragX2 = fx2; updateDrag(mouseX()); }, n::reset));
             } else if (s instanceof ModeSetting md) {
-                String v = "‹ " + md.get() + " ›";
-                Render.text(g, v, x2 - Render.width(v), y + 4, nc.accent());
-                hits.add(new Hit(x1, y, x2, y + SET_H, () -> md.cycle(1), () -> md.cycle(-1)));
+                String v = md.get() + " ▾";
+                int vw = Render.width(v) + 10;
+                Render.roundRect(g, x2 - vw, y + 2, x2, y + 14, 3, dropdown == md ? Render.withAlpha(nc.accent(), 0x80) : 0x50FFFFFF);
+                Render.text(g, v, x2 - vw + 5, y + 4, 0xFFFFFFFF);
+                final int fy = y;
+                hits.add(new Hit(x1, y, x2, y + SET_H, () -> openDropdown(md, x2 - Math.max(vw, 90), x2, fy + 14), () -> md.cycle(1)));
+            } else if (s instanceof MultiSetting ms) {
+                String v = trim(ms.summary(), 120) + " ▾";
+                int vw = Render.width(v) + 10;
+                Render.roundRect(g, x2 - vw, y + 2, x2, y + 14, 3, dropdown == ms ? Render.withAlpha(nc.accent(), 0x80) : 0x50FFFFFF);
+                Render.text(g, v, x2 - vw + 5, y + 4, 0xFFFFFFFF);
+                final int fy = y;
+                hits.add(new Hit(x1, y, x2, y + SET_H, () -> openDropdown(ms, x2 - Math.max(vw, 110), x2, fy + 14), ms::reset));
+            } else if (s instanceof TextSetting ts) {
+                int fx1 = Math.max(x1 + Render.width(s.name) + 8, x2 - 180);
+                Render.roundRect(g, fx1, y + 2, x2, y + 14, 3, editingText == ts ? 0x90000000 : 0x50FFFFFF);
+                if (editingText == ts) {
+                    textEdit.setX(fx1 + 4); textEdit.setY(y + 4); textEdit.setWidth(x2 - fx1 - 8);
+                    textEdit.visible = y > py1 + 30 && y + 12 < py2 - 8;
+                } else {
+                    Render.text(g, trim(ts.get(), x2 - fx1 - 10), fx1 + 4, y + 4, 0xFFE0E0E0);
+                    hits.add(new Hit(fx1, y + 2, x2, y + 14, () -> {
+                        commitText();
+                        editingText = ts; textEdit.setMaxLength(ts.maxLength); textEdit.setValue(ts.get());
+                        textEdit.visible = true; setFocused(textEdit); textEdit.setFocused(true);
+                    }, ts::reset));
+                }
             } else if (s instanceof ColorSetting c) {
                 Render.roundRect(g, x2 - 26, y + 3, x2, y + 13, 3, 0xFF000000);
                 Render.roundRect(g, x2 - 25, y + 4, x2 - 1, y + 12, 3, c.get() | 0xFF000000);
@@ -306,6 +382,57 @@ public final class ClickGuiScreen extends Screen {
         hits.add(new Hit(x2 - w, y + 2, x2, y + 14, () -> { listening = ks; listeningModule = m; }, () -> ks.set(-1)));
     }
 
+    private void openDropdown(Setting<?> s, int x1, int x2, int y) {
+        if (dropdown == s) { dropdown = null; return; }
+        dropdown = s; ddX1 = x1; ddX2 = x2; ddY = y;
+    }
+
+    private void drawDropdown(GuiGraphics g, int mx, int my) {
+        if (dropdown == null) return;
+        List<String> opts = dropdown instanceof ModeSetting md ? md.modes : dropdown instanceof MultiSetting ms ? ms.options : List.of();
+        int h = opts.size() * 12 + 4;
+        int y = ddY + h > py2 ? ddY - h - 14 : ddY;
+        Render.shadow(g, ddX1, y, ddX2, y + h, 4, 4);
+        Render.roundRect(g, ddX1, y, ddX2, y + h, 4, 0xF0101828);
+        ddHitStart = hits.size();
+        int yy = y + 2;
+        for (String o : opts) {
+            boolean sel = dropdown instanceof ModeSetting md ? md.is(o) : ((MultiSetting) dropdown).has(o);
+            boolean hov = Render.hovered(mx, my, ddX1, yy, ddX2, yy + 12);
+            if (hov) Render.roundRect(g, ddX1 + 2, yy, ddX2 - 2, yy + 12, 3, 0x40FFFFFF);
+            String mark = dropdown instanceof MultiSetting ? (sel ? "☑ " : "☐ ") : (sel ? "• " : "  ");
+            Render.text(g, mark + o, ddX1 + 5, yy + 2, sel ? nc.accent() : 0xFFE0E0E0);
+            final String opt = o;
+            hits.add(new Hit(ddX1, yy, ddX2, yy + 12, () -> {
+                if (dropdown instanceof ModeSetting md) { md.set(opt); dropdown = null; }
+                else if (dropdown instanceof MultiSetting ms) ms.toggle(opt);
+            }, null));
+            yy += 12;
+        }
+    }
+
+    private void drawTools(GuiGraphics g, int mx, int my, int x1, int y1, int x2) {
+        record Tool(String icon, String name, String desc, Runnable open) {}
+        List<Tool> tools = List.of(
+                new Tool("⚡", "Performance", "FPS, lows, memory, CPU/GPU and module costs", () -> minecraft.setScreen(new PerformanceScreen(this))),
+                new Tool("⬢", "Mod Manager", "Mods, updates, mod profiles and config backups", () -> minecraft.setScreen(new ModManagerScreen(this))),
+                new Tool("⛏", "Baritone", "Pathing, mining, farming and building (needs Baritone)", () -> minecraft.setScreen(new BaritoneScreen(this))),
+                new Tool("☺", "Accounts", "Switch offline names; Microsoft accounts via the launcher", () -> minecraft.setScreen(new AccountScreen(this))),
+                new Tool("▣", "Screenshots", "Browse, open, copy and delete screenshots", () -> minecraft.setScreen(new ScreenshotScreen(this))),
+                new Tool("✎", "HUD Editor", "Drag and scale HUD elements", () -> minecraft.setScreen(new HudEditorScreen(this))));
+        int cols = 2, gap = 6, w = (x2 - x1 - 8 - gap) / cols, h = 34;
+        for (int i = 0; i < tools.size(); i++) {
+            Tool t = tools.get(i);
+            int tx = x1 + 4 + (i % cols) * (w + gap), ty = y1 + 4 + (i / cols) * (h + gap);
+            boolean hov = Render.hovered(mx, my, tx, ty, tx + w, ty + h);
+            Render.card(g, tx, ty, tx + w, ty + h, 6, hov);
+            Render.text(g, t.icon, tx + 8, ty + 13, hov ? nc.accent() : Theme.SNOW);
+            Render.text(g, t.name, tx + 22, ty + 7, 0xFFFFFFFF);
+            Render.text(g, trim(t.desc, w - 30), tx + 22, ty + 19, 0xFF8890A4);
+            hits.add(new Hit(tx, ty, tx + w, ty + h, t.open, null));
+        }
+    }
+
     private void drawProfiles(GuiGraphics g, int mx, int my, int x1, int y1, int x2) {
         var cfg = nc.config();
         Edition e = nc.edition();
@@ -321,7 +448,26 @@ public final class ClickGuiScreen extends Screen {
                 cfg.bindServer(e, server, cfg.activeProfile()); status = "Profile " + cfg.activeProfile() + " auto-loads on " + server;
             });
         }
-        int y = y1 + 44;
+        // presets and share codes
+        int y = y1 + 42;
+        Render.text(g, "Presets:", x1 + 8, y + 4, 0xFFB8B8C8);
+        int px = x1 + 8 + Render.width("Presets: ");
+        for (String preset : Presets.forEdition(e).keySet().stream().sorted().toList()) {
+            int w = Render.width(preset) + 12;
+            button(g, mx, my, px, y, px + w, y + 14, preset, () -> status = "Preset " + preset + ": " + Presets.apply(e, preset) + " modules on (settings kept)");
+            px += w + 4;
+        }
+        y += 18;
+        button(g, mx, my, x1 + 8, y, x1 + 128, y + 14, "Copy share code", () -> {
+            try { minecraft.keyboardHandler.setClipboard(cfg.shareCode(e)); status = "Share code copied. It holds settings only, no account data."; }
+            catch (Exception ex) { status = ex.getMessage(); }
+        });
+        button(g, mx, my, x1 + 132, y, x1 + 272, y + 14, "Import from clipboard", () -> {
+            String n = profileName.getValue().isBlank() ? "shared" : profileName.getValue().trim();
+            try { status = "Imported as profile " + cfg.importShareCode(e, minecraft.keyboardHandler.getClipboard(), n); }
+            catch (Exception ex) { status = "Import failed: " + ex.getMessage(); }
+        });
+        y += 22;
         for (String p : cfg.profiles(e)) {
             boolean active = p.equals(cfg.activeProfile());
             Render.roundRect(g, x1 + 6, y, x2 - 6, y + 18, 4, active ? Render.withAlpha(nc.accent(), 0x40) : 0x40181822);
@@ -363,8 +509,22 @@ public final class ClickGuiScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (editingText != null && !Render.hovered(event.x(), event.y(), textEdit.getX() - 4, textEdit.getY() - 2, textEdit.getX() + textEdit.getWidth() + 4, textEdit.getY() + 12)) commitText();
         if (super.mouseClicked(event, doubleClick)) return true;
         double mx = event.x(), my = event.y() - (1 - open) * 20;
+        if (dropdown != null) {
+            for (int i = hits.size() - 1; i >= ddHitStart && i >= 0; i--) {
+                Hit h = hits.get(i);
+                if (Render.hovered(mx, my, h.x1, h.y1, h.x2, h.y2)) { if (h.click != null) h.click.run(); return true; }
+            }
+            dropdown = null; // click outside closes it
+            return true;
+        }
+        if (event.button() == 0) {
+            if (Render.hovered(mx, my, px2 - 10, py2 - 10, px2, py2)) { resizingWindow = true; grabX = mx - (px2 - px1); grabY = my - (py2 - py1); return true; }
+            boolean header = Render.hovered(mx, my, px1, py1, px1 + SIDEBAR_W, py1 + 22) || Render.hovered(mx, my, px1 + SIDEBAR_W + 170, py1, px2, py1 + 24);
+            if (header) { movingWindow = true; grabX = mx - px1; grabY = my - py1; return true; }
+        }
         for (int i = hits.size() - 1; i >= 0; i--) {
             Hit h = hits.get(i);
             if (Render.hovered(mx, my, h.x1, h.y1, h.x2, h.y2)) {
@@ -378,6 +538,13 @@ public final class ClickGuiScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (movingWindow || resizingWindow) {
+            var st = nc.settings();
+            if (movingWindow) { st.guiX.set(event.x() - grabX); st.guiY.set(event.y() - grabY); }
+            else { st.guiW.set(event.x() - grabX); st.guiH.set(event.y() - grabY); if (st.guiX.getInt() < 0) { st.guiX.set((double) px1); st.guiY.set((double) py1); } }
+            rebuildWidgets();
+            return true;
+        }
         if (dragging != null) { updateDrag(event.x()); return true; }
         if (colorDrag != null) { updateColorDrag(event.x()); return true; }
         return super.mouseDragged(event, dx, dy);
@@ -387,6 +554,7 @@ public final class ClickGuiScreen extends Screen {
     public boolean mouseReleased(MouseButtonEvent event) {
         dragging = null;
         colorDrag = null;
+        movingWindow = resizingWindow = false;
         return super.mouseReleased(event);
     }
 
@@ -399,6 +567,12 @@ public final class ClickGuiScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (editingText != null && textEdit.isFocused()) {
+            if (event.key() == GLFW.GLFW_KEY_ENTER || event.key() == GLFW.GLFW_KEY_KP_ENTER) { commitText(); return true; }
+            if (event.key() == GLFW.GLFW_KEY_ESCAPE) { editingText = null; textEdit.visible = false; return true; }
+            return super.keyPressed(event);
+        }
+        if (dropdown != null && event.key() == GLFW.GLFW_KEY_ESCAPE) { dropdown = null; return true; }
         if (listening != null) {
             int key = event.key();
             ((KeySetting) listening).set(key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_BACKSPACE ? -1 : key);
@@ -408,12 +582,13 @@ public final class ClickGuiScreen extends Screen {
         }
         if (event.key() == GLFW.GLFW_KEY_ESCAPE) { onClose(); return true; }
         if (super.keyPressed(event)) return true;
-        if (!search.isFocused() && !profileName.isFocused() && event.key() == net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(nc.clickGuiKey()).getValue()) { onClose(); return true; }
+        if (!search.isFocused() && !profileName.isFocused() && !textEdit.isFocused() && event.key() == net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(nc.clickGuiKey()).getValue()) { onClose(); return true; }
         return false;
     }
 
     @Override
     public void removed() {
+        commitText();
         nc.config().saveActive(nc.edition());
         nc.config().saveShared();
     }
