@@ -66,4 +66,5 @@ Badges (shown in the Click GUI):
 | News/changelog from a JSON manifest (online, cached, bundled) | 🟡 | |
 | Downloads: progress, cancel, resume, hash verification | 🟡 | |
 | Readable errors with Open logs | 🟡 | |
+| Modpack import: pick the Minecraft version (and loader) yourself when the pack doesn't declare it | 🟡 | Suggests a version from the pack's file names; a declared version always wins |
 | Windows installer (NSIS) and portable exe | 🟡 | `npm run dist` |

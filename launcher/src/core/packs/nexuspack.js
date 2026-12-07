@@ -20,6 +20,7 @@ const paths = require('../paths');
 const config = require('../config');
 const mrpack = require('./mrpack');
 const log = require('../logger').scoped('nexuspack');
+const { withoutAnswered, LOADERS } = require('./choice');
 
 const FORMAT_VERSION = 1;
 const KINDS = ['mod', 'resourcepack', 'shaderpack', 'config', 'other'];
@@ -82,8 +83,12 @@ async function inspect(file) {
   return { manifest, problems, integrity, icon };
 }
 
-async function install(file, { name, progress = () => {} } = {}) {
-  const { manifest: m, problems } = await inspect(file);
+async function install(file, { name, progress = () => {}, choice = {} } = {}) {
+  const { manifest: m, problems: found } = await inspect(file);
+  const answered = {};
+  if (!m.minecraft && choice.mcVersion) { m.minecraft = choice.mcVersion; answered.mcVersion = choice.mcVersion; }
+  if (!(m.loader && LOADERS.includes(m.loader.type)) && choice.loader) { m.loader = { ...(m.loader || {}), type: choice.loader }; answered.loader = choice.loader; }
+  const problems = withoutAnswered(found, answered);
   if (problems.length) throw new Error(`Invalid NexusPack: ${problems.join('; ')}`);
   const inst = config.createInstance({ name: name || m.name, mcVersion: m.minecraft, loader: m.loader.type, loaderVersion: m.loader.version || null, source: { type: 'nexuspack', id: m.id, name: m.name, version: m.version } });
   const dir = config.instanceDir(inst.id);

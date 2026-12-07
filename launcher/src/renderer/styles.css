@@ -204,3 +204,6 @@ input.num { width: 110px; } input[type=color] { padding: 2px; width: 48px; heigh
 .modal-box p { margin: 0 0 10px; line-height: 1.5; }
 #modalActions { margin-top: 16px; }
 @media (max-width: 1100px) { .tiles4 { grid-template-columns: repeat(2, 1fr); } }
+
+.pack-pick { margin: 10px 0; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255, 196, 77, .35); background: rgba(255, 196, 77, .07); }
+.pack-pick p { margin: 0 0 8px; }

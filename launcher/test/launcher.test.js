@@ -195,3 +195,39 @@ test('downloads resume from a partial file and verify the hash', async () => {
     assert.ok(!fs.existsSync(`${dest}2.part`));
   } finally { Object.assign(process.env, saved); srv.close(); }
 });
+
+test('packs without a Minecraft version can be installed with a picked version', async () => {
+  const detect = require('../src/core/packs/detect');
+  const choice = require('../src/core/packs/choice');
+  const f = path.join(process.env.NEXUS_HOME, 'noversion.mrpack');
+  await archive.createZip(f, [
+    { name: 'modrinth.index.json', data: JSON.stringify({ formatVersion: 1, game: 'minecraft', name: 'No Version', versionId: '1', files: [], dependencies: { 'fabric-loader': '0.17.0' } }) },
+    { name: 'overrides/mods/sodium-fabric-0.6.0+mc1.21.4.jar', data: 'x' },
+    { name: 'overrides/config/a.txt', data: 'cfg' },
+  ]);
+  const info = await detect.inspect(f);
+  assert.strictEqual(info.needsVersion, true);
+  await assert.rejects(() => detect.install(f, {}), /No Minecraft version/);
+  assert.strictEqual(config.listInstances().filter((i) => i.name === 'No Version').length, 0);
+  await assert.rejects(() => detect.install(f, { choice: { mcVersion: '1.21; rm -rf' } }), /Invalid Minecraft version/);
+  const r = await detect.install(f, { choice: { mcVersion: '1.21.11' } });
+  assert.strictEqual(r.instance.mcVersion, '1.21.11');
+  assert.strictEqual(r.instance.loader, 'fabric');
+  assert.ok(fs.existsSync(path.join(config.instanceDir(r.instance.id), 'config', 'a.txt')));
+  // a version the pack declares always wins over a manual choice
+  assert.deepStrictEqual(choice.withoutAnswered(['minecraft version missing', 'other'], { mcVersion: '1.21.11' }), ['other']);
+  assert.strictEqual(detect.guessVersion(['mods/sodium-fabric-0.6.0+mc1.21.4.jar', 'mods/fabric-api-0.110.0+1.21.4.jar', 'mods/foo-1.2.3.jar']), '1.21.4');
+  assert.strictEqual(detect.guessVersion(['mods/foo.jar']), null);
+});
+
+test('nexuspack without version and loader takes both from the picker', async () => {
+  const detect = require('../src/core/packs/detect');
+  const f = path.join(process.env.NEXUS_HOME, 'bare.nexuspack');
+  await archive.createZip(f, [{ name: 'nexuspack.json', data: JSON.stringify({ format: 'nexuspack', formatVersion: 1, id: 'bare', name: 'Bare', version: '1', files: [] }) }]);
+  const info = await detect.inspect(f);
+  assert.ok(info.needsVersion && info.needsLoader);
+  await assert.rejects(() => detect.install(f, { choice: { mcVersion: '1.21.11' } }), /loader/);
+  const r = await detect.install(f, { choice: { mcVersion: '1.21.11', loader: 'fabric' } });
+  assert.strictEqual(r.instance.mcVersion, '1.21.11');
+  assert.strictEqual(r.instance.loader, 'fabric');
+});

@@ -179,8 +179,9 @@ function register(win) {
     return r.canceled ? null : r.filePaths[0];
   });
   handle('packs:inspect', (file) => packs.inspect(str(file, 'file', 1000)));
-  handle('packs:install', async (file, name) => {
-    const r = await packs.install(str(file, 'file', 1000), { name: name || undefined, progress: (p) => send('progress', p) });
+  handle('packs:install', async (file, name, choice) => {
+    const c = choice && typeof choice === 'object' ? { mcVersion: choice.mcVersion ? str(choice.mcVersion, 'mcVersion', 32) : undefined, loader: choice.loader ? str(choice.loader, 'loader', 16) : undefined } : {};
+    const r = await packs.install(str(file, 'file', 1000), { name: name || undefined, choice: c, progress: (p) => send('progress', p) });
     return { format: r.format, instance: r.instance, report: r.report || null };
   });
   handle('packs:convert', async (file) => {
