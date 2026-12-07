@@ -408,7 +408,7 @@ function packSummary(info, target) {
   target.innerHTML = '';
   target.append(el('div', { class: 'item' },
     info.icon ? el('img', { src: info.icon, width: 44, height: 44 }) : null,
-    el('div', { class: 'meta' }, el('b', {}, `${info.name || 'Unknown pack'} ${info.version || ''}`), el('span', {}, `${info.format} • Minecraft ${info.mcVersion || '?'} • ${info.loader || '?'} • ${info.files ?? 0} files`), info.description ? el('span', {}, info.description) : null)));
+    el('div', { class: 'meta' }, el('b', {}, `${info.name || 'Unknown pack'} ${info.version || ''}`), el('span', {}, `${info.format} • ${info.mcVersion ? `Minecraft ${info.mcVersion}` : 'Minecraft version not found'} • ${info.loader || 'loader not found'} • ${info.files ?? 0} files`), info.description ? el('span', {}, info.description) : null)));
   if (info.problems && info.problems.length) target.append(el('ul', { class: 'problems' }, info.problems.map((p) => el('li', {}, p))));
 }
 async function choosePack(file) {
@@ -417,14 +417,47 @@ async function choosePack(file) {
   packSummary(info, $('#packInfo'));
   $('#convertPack').disabled = info.format !== 'mrpack';
   if (['mrpack', 'nexuspack', 'dawnpack'].includes(info.format)) {
+    if (info.needsVersion || info.needsLoader) $('#packInfo').append(await packVersionPicker(info));
     $('#packInfo').append(el('div', { class: 'row gap' }, el('input', { id: 'packName', placeholder: 'Instance name (optional)', value: info.name || '' }),
       el('button', { class: 'btn primary', onclick: () => installPack(file) }, 'Install')));
   }
 }
+/** Shown when the pack doesn't say which Minecraft version (or loader) it needs. */
+async function packVersionPicker(info) {
+  const box = el('div', { class: 'pack-pick' });
+  box.append(el('p', { class: 'small warn' }, info.needsVersion
+    ? `This pack doesn't say which Minecraft version it needs. Pick one below${info.suggestedVersion ? ` (its files point to ${info.suggestedVersion})` : ''}. If you pick the wrong version, the mods may not load.`
+    : "This pack doesn't say which mod loader it needs. Pick one below."));
+  const row = el('div', { class: 'row gap wrap' });
+  if (info.needsVersion) {
+    const sel = el('select', { id: 'packMc' });
+    const snaps = el('input', { type: 'checkbox', id: 'packSnaps' });
+    const fill = () => {
+      const keep = sel.value; sel.innerHTML = '';
+      const list = state.manifest ? state.manifest.versions.filter((v) => v.type === 'release' || (snaps.checked && v.type === 'snapshot')).map((v) => v.id) : [];
+      const ids = list.length ? list : [...new Set([info.suggestedVersion, ...SUPPORTED()].filter(Boolean))];
+      ids.forEach((id) => sel.append(el('option', { value: id }, id + (SUPPORTED().includes(id) ? '  (Nexus Client)' : ''))));
+      sel.value = keep && ids.includes(keep) ? keep : (info.suggestedVersion && ids.includes(info.suggestedVersion) ? info.suggestedVersion : (ids.includes('1.21.11') ? '1.21.11' : ids[0]));
+    };
+    if (!state.manifest) { try { state.manifest = await api.invoke('versions:manifest'); } catch { /* offline: fall back to known versions */ } }
+    fill(); snaps.addEventListener('change', fill);
+    row.append(el('div', { class: 'field' }, el('label', {}, 'Minecraft version'), sel), el('label', { class: 'check' }, snaps, ' Show snapshots'));
+  }
+  if (info.needsLoader) {
+    const ls = el('select', { id: 'packLoader' });
+    [['fabric', 'Fabric'], ['quilt', 'Quilt'], ['neoforge', 'NeoForge'], ['vanilla', 'Vanilla']].forEach(([v, l]) => ls.append(el('option', { value: v }, l)));
+    row.append(el('div', { class: 'field' }, el('label', {}, 'Mod loader'), ls));
+  }
+  box.append(row);
+  return box;
+}
 async function installPack(file) {
   const name = $('#packName') ? $('#packName').value.trim() : '';
+  const choice = {};
+  if ($('#packMc')) { if (!$('#packMc').value) return modal('Pick a version', 'Choose the Minecraft version this pack is for.'); choice.mcVersion = $('#packMc').value; }
+  if ($('#packLoader')) choice.loader = $('#packLoader').value;
   toast('Installing pack...');
-  const r = await call('packs:install', file, name);
+  const r = await call('packs:install', file, name, choice);
   toast(`Installed ${r.instance.name}${r.report && r.report.bad.length ? ` (${r.report.bad.length} files failed verification)` : ''}`);
   await refreshInstances(); state.settings = await call('settings:set', { lastInstance: r.instance.id });
   $('#progressCard').hidden = true;

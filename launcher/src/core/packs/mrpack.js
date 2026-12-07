@@ -11,6 +11,7 @@ const http = require('../http');
 const paths = require('../paths');
 const config = require('../config');
 const log = require('../logger').scoped('mrpack');
+const { withoutAnswered } = require('./choice');
 
 // Hosts allowed by the .mrpack spec for file downloads.
 const ALLOWED_HOSTS = ['cdn.modrinth.com', 'github.com', 'raw.githubusercontent.com', 'gitlab.com'];
@@ -59,8 +60,9 @@ async function parse(file) {
 }
 
 /** Installs a pack as a new instance. progress({stage, done, total}). */
-async function install(file, { name, progress = () => {} } = {}) {
+async function install(file, { name, progress = () => {}, choice = {} } = {}) {
   const meta = await parse(file);
+  if (!meta.mcVersion && choice.mcVersion) { meta.mcVersion = choice.mcVersion; meta.problems = withoutAnswered(meta.problems, { mcVersion: choice.mcVersion }); }
   const fatal = meta.problems.filter((p) => /Unsupported|No Minecraft|Forge/.test(p));
   if (fatal.length) throw new Error(fatal.join('; '));
   const inst = config.createInstance({ name: name || meta.name, mcVersion: meta.mcVersion, loader: meta.loader, loaderVersion: meta.loaderVersion, source: { type: 'mrpack', name: meta.name, version: meta.version } });

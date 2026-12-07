@@ -17,6 +17,7 @@ const http = require('../http');
 const paths = require('../paths');
 const config = require('../config');
 
+const { withoutAnswered } = require('./choice');
 const ALLOWED_HOSTS = ['cdn.modrinth.com', 'github.com', 'raw.githubusercontent.com', 'gitlab.com', 'mediafilez.forgecdn.net', 'edge.forgecdn.net'];
 function hostAllowed(url) { try { const u = new URL(url); return u.protocol === 'https:' && ALLOWED_HOSTS.includes(u.hostname); } catch { return false; } }
 
@@ -39,8 +40,9 @@ async function parse(file) {
   return { name: m.name || 'DawnPack', version: m.version || '', author: m.author || '', description: m.description || '', mcVersion: m.minecraft, loader, loaderVersion: (m.loader && m.loader.version) || null, files, dependencies: m.dependencies || [], problems };
 }
 
-async function install(file, { name, progress = () => {} } = {}) {
+async function install(file, { name, progress = () => {}, choice = {} } = {}) {
   const meta = await parse(file);
+  if (!meta.mcVersion && choice.mcVersion) { meta.mcVersion = choice.mcVersion; meta.problems = withoutAnswered(meta.problems, choice); }
   if (meta.problems.length) throw new Error(meta.problems.join('; '));
   const inst = config.createInstance({ name: name || meta.name, mcVersion: meta.mcVersion, loader: meta.loader, loaderVersion: meta.loaderVersion, source: { type: 'dawnpack', name: meta.name, version: meta.version } });
   const dir = config.instanceDir(inst.id);
