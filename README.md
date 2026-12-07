@@ -39,3 +39,8 @@ Headless CLI (same core as the app): `node src/cli.js` lists the available comma
 Commands: `/nexus toggle|list|edition|profile|server|panic`, `/friend add|remove|list`, `/waypoint add|remove|list`.
 
 Docs: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/NEXUSPACK.md](docs/NEXUSPACK.md) · [docs/DAWNPACK.md](docs/DAWNPACK.md) · [CHECKLIST.md](CHECKLIST.md)
+
+## Status
+
+See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/FEATURES.md](docs/FEATURES.md) for what works,
+what still needs an in-game pass and what is planned.

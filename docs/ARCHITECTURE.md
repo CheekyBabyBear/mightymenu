@@ -5,15 +5,22 @@ NexusClient/
 ├─ client/                       Fabric mod (Java 21, official Mojang names)
 │  └─ src/main/java/dev/nexus/client/
 │     ├─ NexusClient.java        entrypoint: edition detection, events, keybinds
+│     ├─ NexusPreLaunch.java     applies a queued config-backup restore before the game loads
 │     ├─ core/                   Edition, EditionDetector, ServerPolicy, Notifications, Friends, Waypoints, ClientSettings
-│     ├─ module/                 Module, Category, ModuleManager, settings/, hud/HudModule
+│     ├─ module/                 Module, Category, Compat, ModuleManager, ModuleProfiler, setting/, hud/HudModule
 │     ├─ modules/normal/         NORMAL-edition modules (also available in NEXUS)
-│     ├─ modules/nexus/          NEXUS-only modules (combat, movement, render, world, misc)
-│     ├─ gui/                    ClickGuiScreen, HudEditorScreen, EditionScreen, TitleOverlay
-│     ├─ config/                 ConfigManager (per-edition profiles, per-server binding, import/export)
+│     ├─ modules/nexus/          NEXUS-only modules: combat/, movement/, player/, render/, world/, misc/, automation/
+│     ├─ gui/                    NexusMainMenu, ClickGuiScreen, NexusScreen base + Performance, ModManager,
+│     │                          Baritone, Account, Screenshot, Info, HudEditor, Edition screens; Theme, Snowfall
+│     ├─ performance/            PerfMonitor (frame ring, lows, CPU/GPU/memory), InputActivity, PerformanceMods
+│     ├─ modmanager/             ModManager (scan, checks, queue, import, profiles), ModUpdates (Modrinth, SHA-1)
+│     ├─ baritone/               BaritoneBridge (reflection; Baritone is optional)
+│     ├─ accounts/               AccountManager (offline names only; Microsoft lives in the launcher)
+│     ├─ config/                 ConfigManager (profiles, server binding, export/import, share codes), Presets, BackupManager
+│     ├─ render/                 WorldRender (lines/boxes in world space)
 │     ├─ command/                /nexus, /friend, /waypoint client commands
-│     ├─ mixin/                  minimal mixins (FOV, glow, lightmap, mouse, FPS limiter, title screen)
-│     └─ util/                   Render (glass UI primitives), ChunkScanner, ClickTracker, Keys, Worlds
+│     ├─ mixin/                  small, targeted mixins (camera, input, culling, particles, tab list, accounts...)
+│     └─ util/                   Render (glass UI primitives), Inventories, ChunkScanner, ClickTracker, Keys, Worlds
 └─ launcher/                     Electron desktop launcher (Node 24)
    └─ src/
       ├─ core/                   framework-free, unit-tested, also used by the CLI
@@ -54,3 +61,18 @@ unobfuscated and uses the same names, so porting a target means changing the pro
 (`minecraft_version`, `fabric_api_version`) and fixing any API drift. The launcher picks the
 jar whose name ends in `+mc<version>.jar` from `resources/mod/`, so several targets can ship side
 by side. Instances on versions without a matching jar launch without Nexus Client.
+
+## Mod jar changes
+
+Classes can't be unloaded safely from a running JVM, so the mod manager never does. Enabling,
+disabling, removing, importing or updating a jar writes `nexus/pending-mods.json`; the launcher
+(`launcher/src/core/pending.js`) applies it before the next launch and the UI marks those rows
+"restart required". Module toggles are live.
+
+## Accounts
+
+The game never stores Microsoft tokens. Offline names are kept in `nexus/accounts.json` and
+applied through `MinecraftAccountMixin` (outside a world only). Offline names have no Mojang
+session, so online-mode servers reject them; Nexus does not try to change that.
+
+See also [ROADMAP.md](ROADMAP.md) and [FEATURES.md](FEATURES.md).

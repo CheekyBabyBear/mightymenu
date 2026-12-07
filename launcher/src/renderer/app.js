@@ -316,7 +316,7 @@ async function renderAccounts() {
   for (const a of state.accounts.accounts) {
     const sel = a.id === state.accounts.selected;
     box.append(el('div', { class: 'item' }, el('img', { src: `https://mc-heads.net/avatar/${a.type === 'microsoft' ? a.id : 'MHF_Steve'}/36`, width: 36, height: 36, alt: '' }),
-      el('div', { class: 'meta' }, el('b', {}, a.name), el('span', {}, a.type === 'microsoft' ? 'Microsoft account' : 'Offline (single-player / LAN)')),
+      el('div', { class: 'meta' }, el('b', {}, a.name), el('span', {}, a.type === 'microsoft' ? 'Microsoft account' : 'Offline: singleplayer, LAN, offline-mode servers')),
       sel ? el('span', { class: 'tag NEXUS' }, 'ACTIVE') : el('button', { class: 'btn small', onclick: async () => { state.accounts = await call('auth:select', a.id); renderAccounts(); } }, 'Use'),
       el('button', { class: 'btn small danger', onclick: async () => { state.accounts = await call('auth:remove', a.id); renderAccounts(); } }, 'Remove')));
   }
@@ -343,4 +343,21 @@ api.on('auth:code', ({ code, url }) => {
   await renderAccounts();
   await renderHome();
   if (state.settings.autoUpdate) checkUpdates(false); else $('#homeUpdate').textContent = 'Automatic checks off';
+})();
+
+// Winter snowfall (pure CSS animation, 60 flakes; hidden when the OS asks for reduced motion)
+(() => {
+  const box = document.getElementById('snow');
+  if (!box) return;
+  for (let i = 0; i < 60; i++) {
+    const f = document.createElement('i');
+    const size = 2 + Math.random() * 4;
+    f.style.left = (Math.random() * 100) + 'vw';
+    f.style.width = f.style.height = size + 'px';
+    f.style.opacity = (0.35 + Math.random() * 0.55).toFixed(2);
+    f.style.animationDuration = (8 + Math.random() * 14) + 's';
+    f.style.animationDelay = (-Math.random() * 20) + 's';
+    f.style.setProperty('--drift', (Math.random() * 80 - 40) + 'px');
+    box.appendChild(f);
+  }
 })();
