@@ -9,7 +9,7 @@ Feature ideas were taken from the module *concepts* of Meteor Client and Koi Cli
 
 ## Build
 
-Requirements: JDK 21+ (the build targets Java 21 bytecode; Gradle runs on JDK 26), Node 20+.
+Requirements: JDK 25+ to run the Gradle build (Loom 1.19.7 refuses older JVMs; the mod still targets Java 21 bytecode), Node 20+.
 
 ```powershell
 # 1. Client mod
