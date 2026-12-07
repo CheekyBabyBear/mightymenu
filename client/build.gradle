@@ -1,6 +1,22 @@
 plugins {
-    id 'fabric-loom' version "${loom_version}"
+    // Both Loom flavours come from the same artifact; one is applied below depending on the target.
+    id 'fabric-loom' version "${loom_version}" apply false
+    id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
 }
+
+// ---- Minecraft target selection (-Pmc=26.2, default from gradle.properties) ----
+def mcTarget = project.property('mc').toString()
+def targetFile = file("versions/${mcTarget}.properties")
+if (!targetFile.exists()) throw new GradleException("Unknown Minecraft target '${mcTarget}': no ${targetFile}")
+def target = new Properties()
+targetFile.withInputStream { target.load(it) }
+target.each { k, v -> project.ext.set(k.toString(), v.toString()) }
+def remap = project.ext.remap.toBoolean()
+def javaVersion = project.ext.java_version.toInteger()
+// Overlay source set name, e.g. mc1_21_11 / mc26_2
+def overlay = 'mc' + mcTarget.replace('.', '_').replace('-', '_')
+
+apply plugin: (remap ? 'fabric-loom' : 'net.fabricmc.fabric-loom')
 
 version = "${project.mod_version}+mc${project.minecraft_version}"
 group = project.maven_group
@@ -10,38 +26,97 @@ repositories {
     mavenCentral()
 }
 
+// ---- Version adapter ----
+// Common code lives in src/main/java. Per-version code lives in src/<overlay>/java; a file there
+// with the same path as a common file replaces it for that target. versions/<mc>.renames lists
+// pure API renames (one "regex => replacement" per line) applied to the common code for that
+// target, so a rename like GuiGraphics -> GuiGraphicsExtractor does not need a copy of every file.
+def overlayJava = file("src/${overlay}/java")
+def renamesFile = file("versions/${mcTarget}.renames")
+def renames = []
+if (renamesFile.exists()) {
+    renamesFile.eachLine('UTF-8') { line ->
+        def t = line.trim()
+        if (t.isEmpty() || t.startsWith('#')) return
+        def parts = t.split(/\s+=>\s+/, 2)
+        if (parts.length != 2) throw new GradleException("Bad line in ${renamesFile.name}: ${line}")
+        renames << [java.util.regex.Pattern.compile(parts[0]), parts[1] == '""' ? '' : parts[1]]
+    }
+}
+def generatedJava = layout.buildDirectory.dir("generated/nexus/${overlay}/java")
+def prepareVersionSources = tasks.register('prepareVersionSources', Sync) {
+    // Overlay files decide which common files are left out, so they are inputs too.
+    inputs.files(overlayJava).withPropertyName('overlay')
+    inputs.property 'renames', renames.collect { it[0].pattern() + ' => ' + it[1] }.join('\n')
+    from('src/main/java') {
+        // Common files replaced by the overlay are left out.
+        eachFile { d -> if (new File(overlayJava, d.path).exists()) d.exclude() }
+        if (!renames.isEmpty()) {
+            filter { String l ->
+                def out = l
+                renames.each { r -> out = r[0].matcher(out).replaceAll(r[1]) }
+                out
+            }
+        }
+    }
+    into generatedJava
+    filteringCharset = 'UTF-8'
+}
+
+sourceSets {
+    main {
+        java { srcDirs = [generatedJava, overlayJava] }
+        resources { srcDir "src/${overlay}/resources" }
+    }
+}
+tasks.named('compileJava') { dependsOn prepareVersionSources }
+tasks.matching { it.name == 'sourcesJar' }.configureEach { dependsOn prepareVersionSources }
+
 loom {
-    accessWidenerPath = file("src/main/resources/nexus.accesswidener")
+    accessWidenerPath = file("src/${overlay}/resources/nexus.accesswidener")
+    // Dev runs keep their worlds and options apart per target (1.21.11 keeps the old run/ folder).
+    if (mcTarget != '1.21.11') runs.configureEach { runDir = "run-${mcTarget}" }
 }
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    // Official Mojang names: identical to the names used by unobfuscated 26.x releases,
-    // which keeps porting between version targets mechanical.
-    mappings loom.officialMojangMappings()
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    if (remap) {
+        // Official Mojang names: identical to the names used by unobfuscated 26.x releases,
+        // which keeps porting between version targets mechanical.
+        mappings loom.officialMojangMappings()
+        modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+        modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    } else {
+        implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+        implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    }
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 processResources {
-    inputs.property "version", project.version
-    inputs.property "minecraft_version", project.minecraft_version
-    filesMatching("fabric.mod.json") {
-        expand "version": project.version, "minecraft_version": project.minecraft_version
+    def props = [
+        "version": project.version,
+        "minecraft_version": project.minecraft_version,
+        "java_version": project.java_version,
+        "loader_min": project.loader_min,
+    ]
+    inputs.properties props
+    filesMatching(["fabric.mod.json", "nexus.mixins.json"]) {
+        expand props
     }
 }
 
 tasks.withType(JavaCompile).configureEach {
-    it.options.release = 21
+    it.options.release = javaVersion
     it.options.encoding = 'UTF-8'
+    it.options.compilerArgs += ['-Xmaxerrs', '2000']
 }
 
 java {
     withSourcesJar()
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+    sourceCompatibility = JavaVersion.toVersion(javaVersion)
+    targetCompatibility = JavaVersion.toVersion(javaVersion)
 }
 
 test { useJUnitPlatform() }

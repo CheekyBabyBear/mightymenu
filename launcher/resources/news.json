@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "latestClient": "0.1.0",
-  "supported": ["1.21.11"],
+  "supported": ["1.21.11", "26.2"],
   "items": [
     {
       "id": "winter-update",
@@ -28,11 +28,11 @@
       "tags": ["nexus", "automation"]
     },
     {
-      "id": "versions-1-21-11",
+      "id": "versions-26-2",
       "date": "2026-12-07",
       "type": "versions",
-      "title": "Supported: Minecraft 1.21.11 (Fabric)",
-      "body": "Nexus Client runs on Fabric for Minecraft 1.21.11. Other versions launch without the client mod. 26.x support is planned.",
+      "title": "Supported: Minecraft 1.21.11 and 26.2 (Fabric)",
+      "body": "Nexus Client runs on Fabric for Minecraft 1.21.11 and 26.2, in both NORMAL and NEXUS mode. A few modules are not available on 26.2 yet; the Click GUI marks them. Other versions launch without the client mod.",
       "tags": ["versions"]
     },
     {

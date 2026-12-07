@@ -9,15 +9,24 @@ Feature ideas were taken from the module *concepts* of Meteor Client and Koi Cli
 
 ## Build
 
-Requirements: JDK 25+ to run the Gradle build (Loom 1.19.7 refuses older JVMs; the mod still targets Java 21 bytecode), Node 20+.
+Requirements: JDK 25+ to run the Gradle build (Loom 1.19.7 refuses older JVMs), Node 20+.
+
+The client builds for two Minecraft versions from one source tree (see [docs/VERSIONS.md](docs/VERSIONS.md)):
+
+| Target | Command | Output | Java |
+|---|---|---|---|
+| 1.21.11 (default) | `./gradlew build` | `nexus-client-<ver>+mc1.21.11.jar` | 21 |
+| 26.2 | `./gradlew build -Pmc=26.2` | `nexus-client-<ver>+mc26.2.jar` | 25 |
 
 ```powershell
-# 1. Client mod
+# 1. Client mod, both targets (one after the other; both jars land in build/libs)
 cd client
-./gradlew build                     # -> client/build/libs/nexus-client-<ver>+mc1.21.11.jar
+./gradlew build
+./gradlew build -Pmc=26.2
 
-# 2. Bundle it into the launcher
+# 2. Bundle them into the launcher (it picks the jar whose name ends in +mc<version>.jar)
 copy build\libs\nexus-client-*+mc1.21.11.jar ..\launcher\resources\mod\
+copy build\libs\nexus-client-*+mc26.2.jar ..\launcher\resources\mod\
 
 # 3. Launcher
 cd ..\launcher
@@ -32,7 +41,7 @@ Headless CLI (same core as the app): `node src/cli.js` lists the available comma
 ## Use
 
 1. **Accounts**: add an offline name in the launcher. For Microsoft (online-mode servers), let the launcher install **In-Game Account Switcher** and sign in from **Accounts** on the Nexus main menu. Signing in from the launcher itself also works if you have your own Mojang-approved Azure client ID (Settings). Switch, verify and remove accounts, and change your skin in the **Skin studio** (Microsoft accounts only).
-2. **Versions**: create an instance (Fabric 1.21.11 bundles Nexus Client), manage Nexus Client versions (update, activate, roll back) and config backups. **Modpacks**: import a `.mrpack`, `.nexuspack` or DawnPack.
+2. **Versions**: create an instance (Fabric 1.21.11 or 26.2 bundles Nexus Client), manage Nexus Client versions (update, activate, roll back) and config backups. **Modpacks**: import a `.mrpack`, `.nexuspack` or DawnPack.
 3. **Mods**: import, search Modrinth, enable per mode, check dependencies and conflicts, verified updates, mod profiles.
 4. **Home**: pick **NORMAL** or **NEXUS** (remembered, each with its own instance, memory and mod list), then **LAUNCH**. The launcher installs Minecraft, the loader, the correct Java and Fabric API, verifying every file by hash. In NEXUS it can offer to install Baritone (verified GitHub release) when one exists for your version.
 5. In game: **Right Shift** opens the ClickGUI (search, categories, favourites, settings, keybinds, colour picker, profiles, theme, HUD editor). **C** zooms. Mode and accounts are set in the launcher only.

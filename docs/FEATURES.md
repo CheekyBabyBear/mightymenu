@@ -7,6 +7,12 @@ Badges (shown in the Click GUI):
 - **VISUAL**: shows hidden information (ESP, block search, freecam). Many servers forbid it.
 - **MAY BREAK RULES**: changes gameplay. Blocked on multiplayer servers unless you run `/nexus server allow` there.
 
+## Minecraft versions
+| Version | Status | Notes |
+|---|---|---|
+| 1.21.11 (Fabric) | 🟡 | Default target. Jar contents unchanged by the 26.2 port |
+| 26.2 (Fabric) | 🟡 | All modules and mixins ported; none are marked "Not available on 26.2". Checked in game (dev client): Nexus main menu, Click GUI in NEXUS mode, HUD, world rendering (Waypoint Beams), commands, Fullbright. The other modules compile and load but still need an in-game pass on 26.2 |
+
 ## NORMAL mode (also available in NEXUS with separate settings)
 | Module | Status | Badge |
 |---|---|---|
