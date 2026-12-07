@@ -1,0 +1,31 @@
+{
+  "name": "nexus-launcher",
+  "productName": "Nexus Client",
+  "version": "0.1.0",
+  "description": "Nexus Client desktop launcher",
+  "main": "src/main/main.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "cli": "node src/cli.js",
+    "dist": "electron-builder --win --x64"
+  },
+  "dependencies": {
+    "yauzl": "^3.2.0",
+    "yazl": "^3.3.1"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "dev.nexus.launcher",
+    "productName": "Nexus Client",
+    "directories": { "output": "dist" },
+    "files": ["src/**/*", "package.json", "resources/**/*"],
+    "extraResources": [{ "from": "resources/mod", "to": "mod", "filter": ["*.jar"] }],
+    "win": { "target": ["nsis", "portable"] },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+  }
+}

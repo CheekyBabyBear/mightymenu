@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "nexus",
+  "version": "${version}",
+  "name": "Nexus Client",
+  "description": "Nexus Client - two editions in one: NORMAL (legit PvP/performance utilities) and NEXUS (advanced utility modules for servers that allow them).",
+  "authors": ["Nexus Client contributors"],
+  "license": "MIT",
+  "icon": "assets/nexus/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.nexus.client.NexusClient"]
+  },
+  "mixins": ["nexus.mixins.json"],
+  "accessWidener": "nexus.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.17.0",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

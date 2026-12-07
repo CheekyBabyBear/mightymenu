@@ -1,0 +1,41 @@
+# Nexus Client
+
+A Minecraft client plus desktop launcher with **two editions**, picked from two tiles before you launch:
+
+* **NORMAL**: legit utilities: PvP HUD, keystrokes, CPS, armor/potion HUD, zoom, custom crosshair, fullbright, FPS optimizer, waypoints, profiles.
+* **NEXUS**: everything in Normal plus gameplay-affecting modules (combat, movement, ESP, world finders). These only run in single-player or on servers you've marked as allowing them (`/nexus server allow`).
+
+Feature ideas were taken from the module *concepts* of Meteor Client and Koi Client. No code or assets from either project are included.
+
+## Build
+
+Requirements: JDK 21+ (the build targets Java 21 bytecode; Gradle runs on JDK 26), Node 20+.
+
+```powershell
+# 1. Client mod
+cd client
+./gradlew build                     # -> client/build/libs/nexus-client-<ver>+mc1.21.11.jar
+
+# 2. Bundle it into the launcher
+copy build\libs\nexus-client-*+mc1.21.11.jar ..\launcher\resources\mod\
+
+# 3. Launcher
+cd ..\launcher
+npm install
+npm test                            # core unit tests
+npm start                           # run the desktop app
+npm run dist                        # Windows installer + portable exe in launcher/dist
+```
+
+Headless CLI (same core as the app): `node src/cli.js` lists the available commands.
+
+## Use
+
+1. **Account**: sign in with Microsoft (needs an approved Azure client ID under Settings), or add an offline account for single-player.
+2. **Versions**: create an instance (Fabric 1.21.11 bundles Nexus Client), or **Modpacks**: import a `.mrpack`, `.nexuspack` or DawnPack.
+3. **Play**: click **NORMAL** or **NEXUS**, choose the instance and memory, then **LAUNCH**. The launcher installs Minecraft, the loader, the correct Java and Fabric API, verifying every file by hash.
+4. In game: **Right Shift** opens the ClickGUI (search, categories, favourites, settings, keybinds, colour picker, profiles, theme, HUD editor, edition switch). **C** zooms.
+
+Commands: `/nexus toggle|list|edition|profile|server|panic`, `/friend add|remove|list`, `/waypoint add|remove|list`.
+
+Docs: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/NEXUSPACK.md](docs/NEXUSPACK.md) · [docs/DAWNPACK.md](docs/DAWNPACK.md) · [CHECKLIST.md](CHECKLIST.md)

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cdn.modrinth.com https://crafatar.com https://mc-heads.net; style-src 'self'; script-src 'self'; connect-src 'none'" />
+  <title>Nexus Client</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
+  <header class="titlebar">
+    <div class="brand"><span class="logo">&#x25C6;</span> NEXUS <b>CLIENT</b></div>
+    <div class="edition-pill" id="editionPill">NORMAL</div>
+  </header>
+  <nav class="sidebar" id="nav">
+    <button data-page="home" class="active"><i>&#x2302;</i>Home</button>
+    <button data-page="play"><i>&#x25B6;</i>Play</button>
+    <button data-page="versions"><i>&#x2630;</i>Versions</button>
+    <button data-page="modpacks"><i>&#x29C9;</i>Modpacks</button>
+    <button data-page="mods"><i>&#x2726;</i>Mods</button>
+    <div class="spacer"></div>
+    <button data-page="settings"><i>&#x2699;</i>Settings</button>
+    <button data-page="account" id="navAccount"><i>&#x263A;</i><span id="navAccountName">Account</span></button>
+  </nav>
+
+  <main id="main">
+    <!-- HOME -->
+    <section class="page active" id="page-home">
+      <div class="hero glass">
+        <div>
+          <h1>Welcome to <span class="grad">Nexus Client</span></h1>
+          <p class="muted">Two editions, one client. Pick <b>Normal</b> for legit PvP and performance, or <b>Nexus</b> for advanced utility modules on servers that allow them.</p>
+          <div class="row gap"><button class="btn primary" data-goto="play">Play now</button><button class="btn" data-goto="modpacks">Modpacks</button></div>
+        </div>
+      </div>
+      <div class="grid3">
+        <div class="glass card"><h3>Last played</h3><div id="homeLast" class="muted">Nothing yet</div></div>
+        <div class="glass card"><h3>Account</h3><div id="homeAccount" class="muted">No account</div></div>
+        <div class="glass card"><h3>Updates</h3><div id="homeUpdate" class="muted">Checking...</div></div>
+      </div>
+      <div class="glass card"><h3>Instances</h3><div id="homeInstances" class="list"></div></div>
+    </section>
+
+    <!-- PLAY -->
+    <section class="page" id="page-play">
+      <h2>Choose your edition</h2>
+      <div class="tiles">
+        <button class="tile normal" data-mode="NORMAL">
+          <div class="tile-glow"></div>
+          <div class="tile-top"><span class="tile-badge">EDITION</span><span class="tile-check">&#x2713;</span></div>
+          <div class="tile-name">NORMAL</div>
+          <div class="tile-sub">Legit utilities &amp; performance</div>
+          <ul><li>PvP HUD, keystrokes, CPS, armor &amp; potions</li><li>Zoom, custom crosshair, fullbright</li><li>FPS optimizer &amp; waypoints</li><li>No gameplay advantages &mdash; server safe</li></ul>
+        </button>
+        <button class="tile nexus" data-mode="NEXUS">
+          <div class="tile-glow"></div>
+          <div class="tile-top"><span class="tile-badge">EDITION</span><span class="tile-check">&#x2713;</span></div>
+          <div class="tile-name">NEXUS</div>
+          <div class="tile-sub">Everything in Normal, plus advanced modules</div>
+          <ul><li>Combat: triggerbot, auto clicker, auto totem</li><li>Movement: fly, speed, spider, step</li><li>ESP, storage finder, spawner alerts, radar</li><li>Gameplay modules only where servers allow them</li></ul>
+        </button>
+      </div>
+      <div class="glass launchbar">
+        <div class="field grow"><label>Instance</label><select id="playInstance"></select></div>
+        <div class="field"><label>Memory</label><div class="row"><input type="range" id="playRam" min="1024" max="16384" step="512" /><span id="playRamLabel" class="mono"></span></div></div>
+        <button class="btn primary big" id="launchBtn">LAUNCH</button>
+      </div>
+      <div class="glass card" id="progressCard" hidden>
+        <div class="row between"><b id="progressStage">Preparing</b><span id="progressPct" class="mono"></span></div>
+        <div class="bar"><div id="progressBar"></div></div>
+      </div>
+      <div class="glass card">
+        <div class="row between"><h3>Game log</h3><div class="row gap"><button class="btn small" id="killBtn" disabled>Stop game</button><button class="btn small" id="crashBtn">Crash reports</button></div></div>
+        <pre id="gameLog" class="log"></pre>
+      </div>
+    </section>
+
+    <!-- VERSIONS -->
+    <section class="page" id="page-versions">
+      <h2>Versions &amp; instances</h2>
+      <div class="glass card">
+        <h3>New instance</h3>
+        <div class="row gap wrap">
+          <div class="field"><label>Name</label><input id="newName" placeholder="My instance" /></div>
+          <div class="field"><label>Minecraft</label><select id="newVersion"></select></div>
+          <div class="field"><label>&nbsp;</label><label class="check"><input type="checkbox" id="showSnapshots" /> Snapshots</label></div>
+          <div class="field"><label>Loader</label><select id="newLoader"><option value="fabric">Fabric (Nexus Client)</option><option value="quilt">Quilt</option><option value="neoforge">NeoForge</option><option value="vanilla">Vanilla</option></select></div>
+          <div class="field"><label>Loader version</label><select id="newLoaderVersion"><option value="">Latest stable</option></select></div>
+          <div class="field"><label>&nbsp;</label><button class="btn primary" id="createInstance">Create</button></div>
+        </div>
+        <p class="muted small" id="versionNote"></p>
+      </div>
+      <div class="glass card"><h3>Instances</h3><div id="instanceList" class="list"></div></div>
+    </section>
+
+    <!-- MODPACKS -->
+    <section class="page" id="page-modpacks">
+      <h2>Modpacks</h2>
+      <div class="glass card drop" id="packDrop">
+        <h3>Import a modpack</h3>
+        <p class="muted">Supports <b>.mrpack</b> (Modrinth), <b>.nexuspack</b> and <b>DawnPack</b> files. Every file is hash-checked and only downloaded from trusted hosts. Imported packs never run scripts.</p>
+        <div class="row gap"><button class="btn primary" id="pickPack">Choose file...</button><button class="btn" id="convertPack" disabled>Export as NexusPack</button></div>
+        <div id="packInfo"></div>
+      </div>
+      <div class="glass card">
+        <h3>Your modpacks</h3>
+        <p class="muted small">Select a modpack to export it as a <b>.nexuspack</b>.</p>
+        <div id="packList" class="list"></div>
+        <div id="exportPanel" class="export-panel" hidden>
+          <div class="row between"><h3 id="exportTitle">Export</h3><button class="btn small" id="exportClose">Close</button></div>
+          <div class="row gap wrap">
+            <div class="field"><label>Pack id</label><input id="npId" placeholder="my-pack" /></div>
+            <div class="field"><label>Name</label><input id="npName" /></div>
+            <div class="field"><label>Version</label><input id="npVersion" value="1.0.0" /></div>
+            <div class="field"><label>Author</label><input id="npAuthor" /></div>
+            <div class="field"><label>Default edition</label><select id="npMode"><option value="">Player chooses</option><option>NORMAL</option><option>NEXUS</option></select></div>
+          </div>
+          <div class="field"><label>Description</label><textarea id="npDesc" rows="2"></textarea></div>
+          <div class="row gap wrap">
+            <label class="check"><input type="checkbox" data-inc="mods" checked /> Mods</label>
+            <label class="check"><input type="checkbox" data-inc="resourcepacks" checked /> Resource packs</label>
+            <label class="check"><input type="checkbox" data-inc="shaderpacks" checked /> Shader packs</label>
+            <label class="check"><input type="checkbox" data-inc="config" checked /> Configs</label>
+            <label class="check"><input type="checkbox" data-inc="nexus" checked /> Nexus profiles &amp; HUD</label>
+            <label class="check"><input type="checkbox" id="npIcon" /> Choose icon</label>
+          </div>
+          <button class="btn primary" id="npCreate">Export .nexuspack</button>
+          <p class="muted small">Files found on Modrinth are referenced by URL + SHA-512, everything else is embedded with a SHA-256 checksum.</p>
+          <div id="npResult"></div>
+        </div>
+      </div>
+      <div class="glass card"><h3>Browse Modrinth modpacks</h3>
+        <div class="row gap"><input id="mpSearch" class="grow" placeholder="Search modpacks..." /><button class="btn" id="mpGo">Search</button></div>
+        <p class="muted small">Opens the pack page so you can download the .mrpack file, then import it above.</p>
+        <div id="mpResults" class="results"></div>
+      </div>
+    </section>
+
+    <!-- MODS -->
+    <section class="page" id="page-mods">
+      <h2>Mods</h2>
+      <div class="glass card">
+        <div class="row gap"><div class="field"><label>Instance</label><select id="modInstance"></select></div><div class="field"><label>Type</label><select id="modType"><option value="mod">Mods</option><option value="resourcepack">Resource packs</option><option value="shader">Shaders</option></select></div><div class="field grow"><label>Search Modrinth</label><input id="modSearch" placeholder="Sodium, Iris, Lithium..." /></div><div class="field"><label>&nbsp;</label><button class="btn" id="modGo">Search</button></div></div>
+        <div id="modResults" class="results"></div>
+      </div>
+      <div class="glass card"><div class="row between"><h3>Installed mods</h3><button class="btn small" id="verifyBtn">Verify pack files</button></div><div id="installedMods" class="list"></div></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="page" id="page-settings">
+      <h2>Settings</h2>
+      <div class="glass card">
+        <h3>Java &amp; memory</h3>
+        <div class="row gap wrap">
+          <div class="field"><label>Default memory (MB)</label><input type="number" id="setRam" min="1024" max="65536" step="512" /></div>
+          <div class="field grow"><label>Java executable (empty = managed runtime, recommended)</label><div class="row gap"><input id="setJava" class="grow" /><button class="btn small" id="pickJava">Browse</button></div></div>
+        </div>
+        <div class="field"><label>Extra JVM arguments</label><input id="setJvm" placeholder="-XX:+UseG1GC" /></div>
+        <label class="check"><input type="checkbox" id="setClose" /> Hide the launcher while the game runs</label>
+      </div>
+      <div class="glass card">
+        <h3>Microsoft sign-in</h3>
+        <div class="field"><label>Azure application (client) ID</label><input id="setClient" placeholder="00000000-0000-0000-0000-000000000000" /></div>
+        <p class="muted small">Minecraft only accepts sign-ins from Azure apps that Mojang has approved for the Minecraft API. Register one at portal.azure.com (public client, device code flow enabled) and request Minecraft API access.</p>
+      </div>
+      <div class="glass card">
+        <h3>Updates</h3>
+        <div class="field"><label>Update feed URL (https)</label><input id="setFeed" placeholder="https://example.com/nexus/latest.json" /></div>
+        <label class="check"><input type="checkbox" id="setAuto" /> Check for updates on start</label>
+        <div class="row gap"><button class="btn" id="checkUpdate">Check now</button><span id="updateResult" class="muted"></span></div>
+      </div>
+      <div class="row gap"><button class="btn primary" id="saveSettings">Save settings</button><button class="btn" id="openData">Open data folder</button><span class="muted" id="dataDir"></span></div>
+    </section>
+
+    <!-- ACCOUNT -->
+    <section class="page" id="page-account">
+      <h2>Accounts</h2>
+      <div class="glass card">
+        <div class="row gap"><button class="btn primary" id="msLogin">Sign in with Microsoft</button><button class="btn" id="msCancel" hidden>Cancel</button></div>
+        <div id="msCode" class="code" hidden></div>
+      </div>
+      <div class="glass card">
+        <h3>Offline account</h3>
+        <p class="muted small">For single-player and LAN only. Online servers need a Microsoft account that owns Minecraft.</p>
+        <div class="row gap"><input id="offlineName" placeholder="Username" maxlength="16" /><button class="btn" id="addOffline">Add</button></div>
+      </div>
+      <div class="glass card"><h3>Saved accounts</h3><div id="accountList" class="list"></div></div>
+    </section>
+  </main>
+  <div id="toast" class="toast" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
