@@ -14,6 +14,9 @@ const java = require('./java');
 const config = require('./config');
 const modrinth = require('./modrinth');
 const pending = require('./pending');
+const mods = require('./mods');
+const clientUpdates = require('./clientUpdates');
+const system = require('./system');
 const { allowed } = require('./rules');
 const log = require('./logger').scoped('launch');
 
@@ -34,7 +37,7 @@ function flattenArgs(list, features) {
 }
 
 /** Pure function: returns { jvm, mainClass, game } so it can be unit tested. */
-function buildArgs({ json, classpath, clientJar, nativesDir, logConfig, gameDir, account, memoryMb, extraJvm = [], mode, width, height }) {
+function buildArgs({ json, classpath, clientJar, nativesDir, logConfig, gameDir, account, memoryMb, minMemoryMb, extraJvm = [], extraGame = [], fullscreen = false, mode, width, height }) {
   const sep = process.platform === 'win32' ? ';' : ':';
   const cp = [...classpath, clientJar].filter((v, i, arr) => arr.indexOf(v) === i);
   const vars = {
@@ -68,12 +71,13 @@ function buildArgs({ json, classpath, clientJar, nativesDir, logConfig, gameDir,
   } else {
     jvm = [`-Djava.library.path=${nativesDir}`, '-cp', vars.classpath];
   }
-  const pre = [`-Xmx${memoryMb}m`, `-Xms${Math.min(memoryMb, 1024)}m`, `-Dnexus.mode=${mode}`, '-Dnexus.launcher=1'];
+  const pre = [`-Xmx${memoryMb}m`, `-Xms${Math.min(memoryMb, minMemoryMb || 1024)}m`, `-Dnexus.mode=${mode}`, '-Dnexus.launcher=1'];
   if (logConfig && json.logging && json.logging.client) pre.push(substitute(json.logging.client.argument, { path: logConfig }));
   let game;
   if (json.arguments && json.arguments.game) game = flattenArgs(json.arguments.game, features).map((a) => substitute(a, vars));
   else game = (json.minecraftArguments || '').split(' ').filter(Boolean).map((a) => substitute(a, vars));
-  return { jvm: [...pre, ...extraJvm, ...jvm], mainClass: json.mainClass, game };
+  if (fullscreen) game.push('--fullscreen');
+  return { jvm: [...pre, ...extraJvm, ...jvm], mainClass: json.mainClass, game: [...game, ...extraGame] };
 }
 
 /**
@@ -128,7 +132,8 @@ function bundledModFor(mcVersion) {
 async function prepareNexusMod(inst, gameDir) {
   const modsDir = paths.ensureDir(path.join(gameDir, 'mods'));
   for (const f of fs.readdirSync(modsDir)) if (/^nexus-client-.*\.jar$/.test(f)) fs.rmSync(path.join(modsDir, f));
-  const jar = bundledModFor(inst.mcVersion);
+  const pick = clientUpdates.jarFor(inst.mcVersion, bundledModFor(inst.mcVersion));
+  const jar = pick && pick.file;
   if (!jar) { log.warn(`No bundled Nexus mod for ${inst.mcVersion}; launching without it`); return false; }
   fs.copyFileSync(jar, path.join(modsDir, path.basename(jar)));
   if (!fs.readdirSync(modsDir).some((f) => /^fabric-api-/.test(f))) {
@@ -148,7 +153,10 @@ async function launch({ instanceId, mode, account, hooks = {} }) {
   if (!inst) throw new Error('Choose an instance first');
   if (!account) throw new Error('Add an account first (Account page)');
   const settings = config.getSettings();
+  const modeCfg = config.modeSettings(mode, settings);
   const gameDir = config.instanceDir(inst.id);
+  const d = system.disk(paths.root());
+  if (d && d.free < 500 * 1024 * 1024) throw new Error(`Not enough disk space: only ${Math.round(d.free / 1048576)} MB free`);
 
   // Bootstrap Java for loader installers that need it (NeoForge), using the vanilla requirement.
   progress({ stage: 'Preparing Java', done: 0, total: 1 });
@@ -163,15 +171,21 @@ async function launch({ instanceId, mode, account, hooks = {} }) {
   const pend = pending.apply(gameDir);
   if (hooks.line && (pend.applied || pend.errors.length)) hooks.line(`[Nexus] Applied ${pend.applied} queued mod change(s) from the in-game Mod Manager\n`, 'installer');
 
+  const switched = mods.applyMode(inst.id, mode);
+  if (switched && hooks.line) hooks.line(`[Nexus] Switched ${switched} mod(s) for ${mode} mode\n`, 'installer');
+  const problems = mods.analyze(await mods.list(inst.id), inst.mcVersion).filter((p) => p.type === 'conflict' || p.type === 'duplicate');
+  if (problems.length) throw new Error(`Mod conflict: ${problems[0].mod} ${problems[0].detail}. Fix it on the Mods page.`);
+
   if (inst.withNexus !== false && inst.loader === 'fabric') {
     progress({ stage: 'Installing Nexus Client', done: 0, total: 1 });
     await prepareNexusMod(inst, gameDir);
   }
   fs.writeFileSync(path.join(paths.ensureDir(path.join(gameDir, 'nexus')), 'launch-mode.txt'), mode);
 
-  const memoryMb = inst.memoryMb || settings.memoryMb;
-  const extraJvm = `${settings.jvmArgs || ''} ${inst.jvmArgs || ''}`.trim().split(/\s+/).filter(Boolean);
-  const args = buildArgs({ ...installed, gameDir, account, memoryMb, extraJvm, mode });
+  const memoryMb = Math.min(inst.memoryMb || modeCfg.memoryMb, system.maxSafeMemoryMb());
+  const extraJvm = `${modeCfg.jvmArgs || ''} ${inst.jvmArgs || ''}`.trim().split(/\s+/).filter(Boolean);
+  const extraGame = `${settings.gameArgs || ''} ${inst.gameArgs || ''}`.trim().split(/\s+/).filter(Boolean);
+  const args = buildArgs({ ...installed, gameDir, account, memoryMb, minMemoryMb: settings.minMemoryMb, extraJvm, extraGame, fullscreen: settings.fullscreen, width: settings.width, height: settings.height, mode });
   const javaExe = await java.forVersion(installed.json, { javaPath: settings.javaPath }, progress);
 
   log.info(`Launching ${inst.name} (${versionId}) in ${mode} mode with ${javaExe}`);
@@ -179,6 +193,7 @@ async function launch({ instanceId, mode, account, hooks = {} }) {
   const child = spawn(javaExe, [...args.jvm, args.mainClass, ...args.game], { cwd: gameDir, detached: false });
   config.updateInstance(inst.id, { lastPlayed: started, lastMode: mode });
   config.setSettings({ lastInstance: inst.id, lastMode: mode });
+  config.setModeSettings(mode, { instance: inst.id });
 
   const logFile = fs.createWriteStream(path.join(paths.ensureDir(path.join(gameDir, 'logs')), 'nexus-launch.log'));
   const tail = [];

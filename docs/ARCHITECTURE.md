@@ -11,15 +11,14 @@ NexusClient/
 │     ├─ modules/normal/         NORMAL-edition modules (also available in NEXUS)
 │     ├─ modules/nexus/          NEXUS-only modules: combat/, movement/, player/, render/, world/, misc/, automation/
 │     ├─ gui/                    NexusMainMenu, ClickGuiScreen, NexusScreen base + Performance, ModManager,
-│     │                          Baritone, Account, Screenshot, Info, HudEditor, Edition screens; Theme, Snowfall
+│     │                          Baritone, Screenshot, Info, HudEditor screens; Theme, Snowfall
 │     ├─ performance/            PerfMonitor (frame ring, lows, CPU/GPU/memory), InputActivity, PerformanceMods
 │     ├─ modmanager/             ModManager (scan, checks, queue, import, profiles), ModUpdates (Modrinth, SHA-1)
 │     ├─ baritone/               BaritoneBridge (reflection; Baritone is optional)
-│     ├─ accounts/               AccountManager (offline names only; Microsoft lives in the launcher)
 │     ├─ config/                 ConfigManager (profiles, server binding, export/import, share codes), Presets, BackupManager
 │     ├─ render/                 WorldRender (lines/boxes in world space)
 │     ├─ command/                /nexus, /friend, /waypoint client commands
-│     ├─ mixin/                  small, targeted mixins (camera, input, culling, particles, tab list, accounts...)
+│     ├─ mixin/                  small, targeted mixins (camera, input, culling, particles, tab list, menu backgrounds, buttons...)
 │     └─ util/                   Render (glass UI primitives), Inventories, ChunkScanner, ClickTracker, Keys, Worlds
 └─ launcher/                     Electron desktop launcher (Node 24)
    └─ src/
@@ -29,8 +28,11 @@ NexusClient/
       │  ├─ loaders (Fabric / Quilt meta, NeoForge installer)
       │  ├─ java (Mojang runtime manifest: right JDK per version)
       │  ├─ auth (MSA device code → XBL → XSTS → Minecraft; offline)
-      │  ├─ launch (argument builder, edition flag, log + crash capture)
-      │  ├─ config (settings, instances), modrinth, updater
+      │  ├─ launch (argument builder, mode flag, per-mode mods, disk/conflict checks, log + crash capture)
+      │  ├─ config (settings, per-mode settings, instances), modrinth, updater
+      │  ├─ mods (metadata, deps/conflicts, per-mode enable, profiles, verified updates)
+      │  ├─ clientUpdates (Nexus Client versions, rollback, config backups)
+      │  ├─ skins, baritone, news, system, discord, errors
       │  └─ packs/ (mrpack, nexuspack, dawnpack, detect)
       ├─ main/                   Electron main process, IPC (validated), preload (contextIsolation + sandbox)
       ├─ renderer/               UI (no framework, strict CSP)
@@ -39,14 +41,15 @@ NexusClient/
 
 ## Editions
 
-* The launcher's Play page has two tiles, **NORMAL** and **NEXUS**. The choice is passed to the
+* The launcher's home page has two mode cards, **NORMAL** and **NEXUS**; the last one is remembered. The choice is passed to the
   game as `-Dnexus.mode=<EDITION>` and written to `<instance>/nexus/launch-mode.txt`.
 * `Category` declares which editions can see it. NEXUS-only categories (Combat, Movement,
   Render, World, Player, Misc) are never listed, toggled, keybound or loaded in NORMAL.
 * Config trees are separate: `nexus/normal/…` and `nexus/nexus/…`. A profile tagged with one
   edition is refused by the other.
-* In-game edition switching (ClickGUI → Switch edition, or `/nexus edition`) saves the current
-  edition's profile, disables modules the new edition can't see and loads the other tree.
+* The mode is chosen only in the launcher. Each mode also has its own launcher settings (instance,
+  memory, JVM args) and its own enabled-mod list, applied by renaming jars right before launch, so
+  switching never touches the other mode's files. Baritone starts disabled in NORMAL.
 
 ## Server rules
 
@@ -71,8 +74,10 @@ disabling, removing, importing or updating a jar writes `nexus/pending-mods.json
 
 ## Accounts
 
-The game never stores Microsoft tokens. Offline names are kept in `nexus/accounts.json` and
-applied through `MinecraftAccountMixin` (outside a world only). Offline names have no Mojang
-session, so online-mode servers reject them; Nexus does not try to change that.
+Accounts live only in the launcher. Microsoft sign-in uses the OAuth device-code flow, so the
+launcher never sees a password; tokens are encrypted with Electron safeStorage (DPAPI on Windows)
+and only sent to Microsoft/Mojang. Offline names have no Mojang session, so online-mode servers
+reject them; Nexus does not try to change that. The game receives the session through the normal
+launch arguments and stores nothing.
 
 See also [ROADMAP.md](ROADMAP.md) and [FEATURES.md](FEATURES.md).

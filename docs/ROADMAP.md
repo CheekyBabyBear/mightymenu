@@ -6,12 +6,15 @@ Target: Fabric, Minecraft 1.21.11 first. Status legend: ✅ done · 🟡 built a
 - ✅ Dual-mode core: NORMAL and NEXUS keep separate modules, configs, keybinds, HUD layouts, GUI window position and profiles (`nexus/normal/…`, `nexus/nexus/…`).
 - ✅ Module framework: bool, number, mode (dropdown), multi-select, text, colour (HSV + alpha) and key settings; dependencies; favourites; recents; compatibility badges and notes; per-module cost profiler.
 - ✅ Christmas interface: winter backdrop, aurora, snowfall, frosted glass, red/emerald/gold palette, three animation levels, themes (Christmas, Frost, Candy Cane, Classic, Custom).
-- 🟡 Nexus main menu (replaces the title screen, can be turned off) with the NORMAL | NEXUS selector.
+- 🟡 Nexus main menu (replaces the title screen, can be turned off) showing the mode chosen in the launcher; winter backgrounds on every menu screen and rounded Nexus-style buttons (both toggleable in settings).
 - 🟡 Click GUI (Right Shift): search, categories, recents, favourites, tools page, profiles with presets and share codes, draggable and resizable window.
 - 🟡 Performance engine: Dynamic FPS, Entity Culling, Particle Limiter, Adaptive Quality. Dashboard with avg/1%/0.1% lows, frame-time graph, memory, allocation rate, CPU, GPU name, entities, chunks, render distance.
 - 🟡 Mod manager: list, search, categories, details, dependency/incompatibility checks, import jar, enable/disable/remove (applied by the launcher on next start), Modrinth update check and verified install, mod profiles, config backups (daily automatic) and restore.
 - 🟡 Baritone integration (optional, not bundled): control panel and Auto Mine/Farm/Explore/Build, Path Display.
-- 🟡 Accounts: offline names in game and in the launcher; Microsoft accounts in the launcher (encrypted locally).
+- 🟡 Accounts (launcher only): Microsoft OAuth, multiple accounts, switching, status/verify, removal, tokens encrypted with the OS key store (DPAPI on Windows); offline names for singleplayer and offline-mode servers. Skin studio with local skin library.
+- 🟡 Nexus Launcher v0.2: Christmas dashboard, mode selector with per-mode instance/memory/JVM args/mod lists, version manager, Nexus Client updates with history and rollback, config backup/restore, mod manager (Modrinth search, verified updates, dependency/conflict checks, profiles), launch options, performance dashboard, news manifest, settings (en/es/de), readable errors with Open logs, cancel/resume downloads, Windows installer.
+- 🟡 Baritone install from the launcher: only from official cabaletta/baritone GitHub releases that name your Minecraft version, verified by the SHA-256 GitHub publishes. If no build exists for 1.21.11 the launcher says so instead of guessing.
+- 🗓 Discord Rich Presence works once you add a Discord application ID in Settings (none ships with the launcher).
 - 🟡 ~30 NEXUS modules across Combat, Movement, Player, Render, World, Automation and Misc (see FEATURES.md).
 - ⬜ First full Gradle build and in-game test pass on a real PC (needs the Remote Control run).
 

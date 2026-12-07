@@ -14,10 +14,21 @@ const packs = require('../core/packs/detect');
 const nexuspack = require('../core/packs/nexuspack');
 const mrpack = require('../core/packs/mrpack');
 const updater = require('../core/updater');
+const errors = require('../core/errors');
+const system = require('../core/system');
+const news = require('../core/news');
+const skins = require('../core/skins');
+const mods = require('../core/mods');
+const baritone = require('../core/baritone');
+const discord = require('../core/discord');
+const clientUpdates = require('../core/clientUpdates');
+const java = require('../core/java');
+const http = require('../core/http');
 const { onLog } = require('../core/logger');
 const log = require('../core/logger').scoped('ipc');
 
 let running = null;
+let runningInfo = null;
 let signInAbort = null;
 
 function str(v, name, max = 300) {
@@ -37,17 +48,58 @@ function register(win) {
   }
 
   const handle = (ch, fn) => ipcMain.handle(ch, async (_e, ...args) => {
-    try { return { ok: true, data: await fn(...args) }; } catch (err) { log.error(`${ch} failed`, err); return { ok: false, error: err.message }; }
+    try { return { ok: true, data: await fn(...args) }; } catch (err) {
+      log.error(`${ch} failed`, err);
+      const f = errors.friendly(err);
+      return { ok: false, error: f.message, title: f.title, hint: f.hint };
+    }
   });
 
   // ---- app / settings ----
   handle('app:info', () => ({ version: app.getVersion(), dataDir: paths.root(), platform: process.platform, running: Boolean(running) }));
   handle('settings:get', () => config.getSettings());
   handle('settings:set', (patch) => {
-    const allowed = ['memoryMb', 'javaPath', 'jvmArgs', 'msaClientId', 'closeOnLaunch', 'lastInstance', 'lastMode', 'autoUpdate', 'updateUrl', 'theme'];
-    const clean = Object.fromEntries(Object.entries(patch || {}).filter(([k]) => allowed.includes(k)));
-    return config.setSettings(clean);
+    const blocked = ['modes'];
+    const clean = Object.fromEntries(Object.entries(patch || {}).filter(([k]) => config.SETTING_KEYS.includes(k) && !blocked.includes(k)));
+    for (const [k, v] of Object.entries(clean)) {
+      const def = config.DEFAULTS[k];
+      if (def !== null && typeof def !== typeof v && !(def === null)) delete clean[k];
+      else if (typeof v === 'string' && v.length > 2000) delete clean[k];
+    }
+    if (clean.downloadDir && !path.isAbsolute(clean.downloadDir)) throw new Error('Download location must be a full folder path');
+    if ('openAtLogin' in clean && app.isPackaged) app.setLoginItemSettings({ openAtLogin: Boolean(clean.openAtLogin), args: clean.openAtLogin ? ['--hidden'] : [] });
+    const next = config.setSettings(clean);
+    refreshPresence();
+    return next;
   });
+  handle('settings:mode', (mode, patch) => config.setModeSettings(str(mode, 'mode', 10), patch || {}));
+  handle('settings:modeGet', (mode) => config.modeSettings(str(mode, 'mode', 10)));
+  handle('settings:reset', () => { const s = config.resetSettings(); refreshPresence(); return s; });
+  handle('app:openLogs', () => shell.openPath(paths.ensureDir(paths.logs())));
+  handle('dialog:folder', async () => {
+    const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'] });
+    return r.canceled ? null : r.filePaths[0];
+  });
+  handle('dialog:file', async (kind) => {
+    const filters = { jar: [{ name: 'Mod jar', extensions: ['jar'] }], png: [{ name: 'Skin (PNG)', extensions: ['png'] }] }[kind];
+    if (!filters) throw new Error('Unknown file type');
+    const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters });
+    return r.canceled ? null : r.filePaths[0];
+  });
+  handle('download:cancel', () => { http.cancelAll(); return true; });
+
+  // ---- system / performance ----
+  handle('system:info', async () => {
+    const s = config.getSettings();
+    const mode = s.lastMode;
+    let javaVersion = null;
+    if (s.javaPath) javaVersion = java.probe(s.javaPath);
+    return system.snapshot(paths.root(), { allocatedMb: config.modeSettings(mode, s).memoryMb, javaVersion, running: Boolean(running) });
+  });
+  handle('java:probe', (p) => ({ major: java.probe(str(p, 'path', 1000)) }));
+
+  // ---- news ----
+  handle('news:get', () => news.load(config.getSettings().newsUrl));
   handle('app:openDataDir', () => shell.openPath(paths.root()));
   handle('app:openPath', (p) => {
     const full = path.resolve(str(p, 'path', 1000));
@@ -80,7 +132,7 @@ function register(win) {
   handle('instances:list', () => config.listInstances());
   handle('instances:create', (o) => config.createInstance({ name: str(o.name, 'name', 60), mcVersion: str(o.mcVersion, 'version', 40), loader: str(o.loader, 'loader', 20), loaderVersion: o.loaderVersion || null }));
   handle('instances:update', (id, patch) => {
-    const allowed = ['name', 'memoryMb', 'jvmArgs', 'withNexus', 'loaderVersion'];
+    const allowed = ['name', 'memoryMb', 'jvmArgs', 'gameArgs', 'withNexus', 'loaderVersion'];
     return config.updateInstance(str(id, 'id', 80), Object.fromEntries(Object.entries(patch || {}).filter(([k]) => allowed.includes(k))));
   });
   handle('instances:delete', (id) => config.deleteInstance(str(id, 'id', 80)));
@@ -164,6 +216,82 @@ function register(win) {
     try { return await auth.pollDeviceCode(clientId, dc, { signal: signInAbort.signal }); } finally { signInAbort = null; }
   });
   handle('auth:cancel', () => { if (signInAbort) signInAbort.abort(); return true; });
+  handle('auth:verify', (id) => auth.verify(str(id, 'id', 64)));
+
+  // ---- skins ----
+  const msAccount = async (id) => { const a = auth.getFull(str(id, 'id', 64)); if (!a) throw new Error('No account'); return auth.ensureFresh(a); };
+  handle('skins:list', () => skins.list());
+  handle('skins:add', (file, name, variant) => skins.add(str(file, 'file', 1000), name ? str(name, 'name', 40) : undefined, variant));
+  handle('skins:update', (id, patch) => skins.update(str(id, 'id', 20), patch || {}));
+  handle('skins:remove', (id) => skins.remove(str(id, 'id', 20)));
+  handle('skins:apply', async (accountId, skinId) => skins.apply(await msAccount(accountId), str(skinId, 'id', 20)));
+  handle('skins:reset', async (accountId) => skins.reset(await msAccount(accountId)));
+  handle('skins:current', async (accountId) => {
+    const a = auth.getFull(str(accountId, 'id', 64));
+    if (!a || a.type !== 'microsoft') return null;
+    try { return await skins.current(await auth.ensureFresh(a)); } catch { const c = skins.cached(a.id); return c ? { data: c, variant: 'classic' } : null; }
+  });
+  handle('skins:cached', (accountId) => skins.cached(str(accountId, 'id', 64)));
+
+  // ---- launcher-side mod manager ----
+  handle('mods:list', async (id) => {
+    const inst = config.getInstance(str(id, 'id', 80));
+    if (!inst) throw new Error('No instance');
+    const list = await mods.list(inst.id);
+    return { mods: list.map((m) => ({ ...m, normal: mods.isOnInMode(inst, 'NORMAL', m.base), nexus: mods.isOnInMode(inst, 'NEXUS', m.base) })), problems: mods.analyze(list.map((m) => ({ ...m, enabled: true })), inst.mcVersion), profiles: Object.keys(mods.profiles(inst.id)) };
+  });
+  handle('mods:setMode', (id, mode, base, on) => { mods.setModeEnabled(str(id, 'id', 80), str(mode, 'mode', 10), str(base, 'file', 200), Boolean(on)); return true; });
+  handle('mods:import', (id, file) => mods.importJar(str(id, 'id', 80), str(file, 'file', 1000)));
+  handle('mods:updates', (id) => mods.checkUpdates(str(id, 'id', 80)));
+  handle('mods:applyUpdate', (id, upd) => mods.applyUpdate(str(id, 'id', 80), upd));
+  handle('mods:saveProfile', (id, name) => mods.saveProfile(str(id, 'id', 80), str(name, 'name', 32)));
+  handle('mods:applyProfile', (id, name) => mods.applyProfile(str(id, 'id', 80), str(name, 'name', 32)));
+  handle('mods:deleteProfile', (id, name) => mods.deleteProfile(str(id, 'id', 80), str(name, 'name', 32)));
+  handle('mods:fabricApi', async (id) => {
+    const inst = config.getInstance(str(id, 'id', 80));
+    const list = await mods.list(inst.id);
+    const fa = list.find((m) => m.meta && m.meta.id === 'fabric-api');
+    let latest = null;
+    try { const v = await modrinth.projectVersions('fabric-api', { gameVersion: inst.mcVersion, loader: 'fabric' }); latest = v[0] ? v[0].version_number : null; } catch { /* offline */ }
+    return { installed: fa ? fa.meta.version : null, file: fa ? fa.file : null, latest };
+  });
+  handle('mods:installFabricApi', async (id) => {
+    const inst = config.getInstance(str(id, 'id', 80));
+    const dir = paths.ensureDir(path.join(config.instanceDir(inst.id), 'mods'));
+    const old = (await mods.list(inst.id)).find((m) => m.meta && m.meta.id === 'fabric-api');
+    const r = await modrinth.installLatest('fabric-api', dir, { gameVersion: inst.mcVersion, loader: 'fabric' });
+    if (old && path.join(dir, old.file) !== r.dest) fs.rmSync(path.join(dir, old.file), { force: true });
+    return path.basename(r.dest);
+  });
+
+  // ---- Nexus Client versions, updates, rollback, backups ----
+  const bundled = (mc) => launcher.bundledModFor(mc);
+  handle('client:versions', (mc) => {
+    const m = str(mc, 'mc', 20);
+    const active = clientUpdates.jarFor(m, bundled(m));
+    return { installed: clientUpdates.installed(bundled(m)).filter((x) => x.mc === m).map(({ file, ...rest }) => rest), active: active ? active.version : null };
+  });
+  handle('client:check', (mc) => clientUpdates.check(config.getSettings().clientFeedUrl, str(mc, 'mc', 20), bundled(mc)));
+  handle('client:install', async (info) => {
+    const ids = config.listInstances().filter((i) => i.mcVersion === info.mc && i.withNexus !== false).map((i) => i.id);
+    return clientUpdates.install(info, { instanceIds: ids, progress: (p) => send('progress', p) });
+  });
+  handle('client:activate', (mc, version) => clientUpdates.activate(str(mc, 'mc', 20), str(version, 'version', 40), bundled(mc)));
+  handle('client:rollback', (mc) => clientUpdates.rollback(str(mc, 'mc', 20), bundled(mc)));
+  handle('backups:list', (id) => clientUpdates.listBackups(str(id, 'id', 80)));
+  handle('backups:create', (id) => clientUpdates.backupInstance(str(id, 'id', 80)));
+  handle('backups:restore', (id, file) => clientUpdates.restoreBackup(str(id, 'id', 80), str(file, 'file', 200)));
+  handle('backups:open', () => shell.openPath(paths.ensureDir(path.join(paths.root(), 'backups'))));
+
+  // ---- Baritone ----
+  handle('baritone:status', (id) => {
+    const inst = config.getInstance(str(id, 'id', 80));
+    return { installed: baritone.installedIn(path.join(config.instanceDir(inst.id), 'mods')), prompt: config.getSettings().baritonePrompt };
+  });
+  handle('baritone:install', (id) => {
+    const inst = config.getInstance(str(id, 'id', 80));
+    return baritone.install(path.join(config.instanceDir(inst.id), 'mods'), inst.mcVersion);
+  });
 
   // ---- launch ----
   handle('game:launch', async (instanceId, mode) => {
@@ -177,14 +305,37 @@ function register(win) {
       hooks: {
         progress: (p) => send('progress', p),
         line: (text, stream) => send('game:log', { text, stream }),
-        exit: (r) => { running = null; send('game:exit', r); if (config.getSettings().closeOnLaunch) win.show(); },
+        exit: (r) => {
+          running = null; runningInfo = null;
+          send('game:exit', r);
+          const st = config.getSettings();
+          if (st.launchBehavior !== 'keep' || st.closeOnLaunch) { win.show(); win.restore(); }
+          refreshPresence();
+        },
       },
     });
+    const inst = config.getInstance(instanceId);
+    runningInfo = { version: inst && inst.mcVersion, mode, start: Date.now() };
     send('game:started', { pid: running.pid, mode });
-    if (config.getSettings().closeOnLaunch) win.hide();
+    const st = config.getSettings();
+    if (st.launchBehavior === 'hide' || st.closeOnLaunch) win.hide();
+    else if (st.launchBehavior === 'minimize') win.minimize();
+    refreshPresence();
     return { pid: running.pid };
   });
   handle('game:kill', () => { if (running) running.kill(); return true; });
+
+  function refreshPresence() {
+    const st = config.getSettings();
+    const inst = config.getInstance(st.lastInstance || '') || {};
+    discord.update(st, runningInfo ? { ...runningInfo, inGame: true } : { version: inst.mcVersion, mode: st.lastMode, inGame: false }).catch(() => {});
+  }
+  handle('discord:status', async () => {
+    const st = config.getSettings();
+    const inst = config.getInstance(st.lastInstance || '') || {};
+    return discord.update(st, runningInfo ? { ...runningInfo, inGame: true } : { version: inst.mcVersion, mode: st.lastMode, inGame: false });
+  });
+  refreshPresence();
 
   // ---- updates ----
   handle('update:check', () => updater.check(config.getSettings().updateUrl, app.getVersion()));

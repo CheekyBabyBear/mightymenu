@@ -7,7 +7,8 @@ contextBridge.exposeInMainWorld('nexus', {
   pathForFile: (file) => webUtils.getPathForFile(file),
   invoke: async (channel, ...args) => {
     const r = await ipcRenderer.invoke(channel, ...args);
-    if (!r.ok) throw new Error(r.error);
+    // Errors cross the context bridge as plain messages, so pack the friendly fields into JSON.
+    if (!r.ok) throw new Error(`NXERR:${JSON.stringify({ message: r.error, title: r.title, hint: r.hint })}`);
     return r.data;
   },
   on: (channel, fn) => {

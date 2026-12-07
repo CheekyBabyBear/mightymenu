@@ -14,7 +14,8 @@ Badges (shown in the Click GUI):
 | Zoom, Freelook (hold Left Alt), Fullbright, Custom Crosshair, Custom Scoreboard, Better Tab List (numeric ping) | 🟡 | CLIENT |
 | Toggle Sprint, Toggle Sneak, Inventory Profiles (3 saved layouts) | 🟡 | CLIENT |
 | Dynamic FPS, Entity Culling, Particle Limiter, Adaptive Quality | 🟡 | CLIENT |
-| Screenshot Manager, HUD Editor, Performance dashboard, Mod Manager, Accounts | 🟡 | n/a |
+| Screenshot Manager, HUD Editor, Performance dashboard, Mod Manager | 🟡 | n/a |
+| Winter menu backgrounds, Nexus button style | 🟡 | CLIENT |
 | Item Physics, Motion Blur | 🗓 | |
 
 ## NEXUS mode
@@ -39,7 +40,7 @@ Badges (shown in the Click GUI):
 ## Systems
 | System | Status | Notes |
 |---|---|---|
-| Mode switch without corrupting the other mode | 🟡 | Saves current tree, loads the other |
+| Mode choice | 🟡 launcher | Picked on the launcher home page; each mode keeps its own configs, instance, memory and mod list |
 | Profiles: save/load/delete, per-server binding, export/import file, share codes, presets, autosave, daily backups | 🟡 | |
 | Keybind profiles | 🗓 | Keybinds are stored inside profiles today |
 | Per-version configs | 🗓 | One MC target so far |
@@ -47,5 +48,22 @@ Badges (shown in the Click GUI):
 | Mod jar enable/disable/remove/import/update | 🟡 | Queued; launcher applies before the next start (classes are never unloaded at runtime) |
 | Main menu: launch, version selector | ⛔ in game | The Nexus Launcher handles versions and launching; the in-game menu shows the running version |
 | Cosmetics | 🗓 | Labelled planned on the main menu |
-| Accounts: offline names | 🟡 | Singleplayer, LAN, offline-mode servers only |
-| Accounts: Microsoft | ✅ launcher | Device-code sign-in, encrypted on disk, never sent anywhere but Microsoft/Mojang |
+| Accounts: offline names | 🟡 launcher | Singleplayer, LAN, offline-mode servers only |
+| Accounts: Microsoft | 🟡 launcher | OAuth device code (no passwords), tokens encrypted with the OS key store, never sent anywhere but Microsoft/Mojang |
+| Skin studio | 🟡 launcher | Upload/reset through the official Minecraft Services API; Microsoft accounts only |
+| Baritone install | 🟡 launcher | Offered on NEXUS launch; verified GitHub release only, honest error if none exists for the version |
+| Discord Rich Presence | 🗓 launcher | Built; needs your own Discord application ID in Settings |
+
+## Launcher (v0.2)
+| Feature | Status | Notes |
+|---|---|---|
+| Home dashboard (account, versions, changelog, news, update status, Launch, mode selector) | 🟡 | |
+| Version manager, Fabric loader/API, compatibility warnings | 🟡 | |
+| Mod manager: import, remove, per-mode enable, search, deps, conflicts, verified updates, profiles | 🟡 | Modrinth downloads must match the published SHA-512 |
+| Nexus Client updates, history, rollback; config backups (never saves) | 🟡 | Update feed URL in Settings |
+| Launch options: RAM (capped to what the PC can spare), Java, JVM/game args, resolution, fullscreen, game folder | 🟡 | |
+| Performance dashboard: CPU, GPU, RAM, disk, Java, process, recommendations | 🟡 | |
+| News/changelog from a JSON manifest (online, cached, bundled) | 🟡 | |
+| Downloads: progress, cancel, resume, hash verification | 🟡 | |
+| Readable errors with Open logs | 🟡 | |
+| Windows installer (NSIS) and portable exe | 🟡 | `npm run dist` |
