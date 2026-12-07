@@ -1,6 +1,7 @@
 package dev.nexus.client.util;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.Minecraft;
 
 public final class Keys {
     private Keys() {}
@@ -12,5 +13,11 @@ public final class Keys {
         } catch (Exception e) {
             return "Key " + key;
         }
+    }
+
+    /** True while a keyboard key is physically held (and no screen is open). */
+    public static boolean held(int key) {
+        Minecraft mc = Minecraft.getInstance();
+        return key >= 0 && mc.screen == null && mc.getWindow() != null && InputConstants.isKeyDown(mc.getWindow(), key);
     }
 }

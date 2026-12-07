@@ -13,6 +13,7 @@ const loaders = require('./loaders');
 const java = require('./java');
 const config = require('./config');
 const modrinth = require('./modrinth');
+const pending = require('./pending');
 const { allowed } = require('./rules');
 const log = require('./logger').scoped('launch');
 
@@ -157,6 +158,10 @@ async function launch({ instanceId, mode, account, hooks = {} }) {
   progress({ stage: `Installing ${inst.loader}`, done: 0, total: 1 });
   const versionId = await loaders.install(inst.loader, inst.mcVersion, inst.loaderVersion, javaPath.replace(/javaw\.exe$/i, 'java.exe'), (l) => hooks.line && hooks.line(l, 'installer'));
   const installed = await versions.install(versionId, progress);
+
+  progress({ stage: 'Applying mod changes', done: 0, total: 1 });
+  const pend = pending.apply(gameDir);
+  if (hooks.line && (pend.applied || pend.errors.length)) hooks.line(`[Nexus] Applied ${pend.applied} queued mod change(s) from the in-game Mod Manager\n`, 'installer');
 
   if (inst.withNexus !== false && inst.loader === 'fabric') {
     progress({ stage: 'Installing Nexus Client', done: 0, total: 1 });

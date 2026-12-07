@@ -93,7 +93,6 @@ public final class ClickGuiScreen extends Screen {
         open = Render.approach(open, 1f, 0.18f);
         scroll = Render.approach((float) scroll, (float) scrollTarget, 0.3f);
         hits.clear();
-        renderBackground(g, mx, my, delta);
         int accent = nc.accent(), accent2 = nc.accent2();
         int slide = (int) ((1 - open) * 20);
         g.pose().pushMatrix();

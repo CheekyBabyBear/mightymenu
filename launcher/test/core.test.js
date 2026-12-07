@@ -179,3 +179,23 @@ test('log4j XML events become plain lines, split across chunks', () => {
   assert.ok(a.startsWith('plain line'));
   assert.match(b, /\[Render thread\/INFO\] Nexus Client starting/);
 });
+
+test('pending mod changes from the in-game manager are applied safely', () => {
+  const pending = require('../src/core/pending');
+  const game = tmp('pending-game');
+  const mods = path.join(game, 'mods');
+  fs.mkdirSync(path.join(game, 'nexus'), { recursive: true });
+  fs.mkdirSync(mods, { recursive: true });
+  for (const f of ['a.jar', 'b.jar.disabled', 'c.jar']) fs.writeFileSync(path.join(mods, f), 'x');
+  fs.writeFileSync(path.join(game, 'nexus', 'pending-mods.json'), JSON.stringify({ format: 1, ops: [
+    { op: 'disable', file: 'a.jar' }, { op: 'enable', file: 'b.jar.disabled' }, { op: 'remove', file: 'c.jar' },
+    { op: 'remove', file: '../evil.jar' }, { op: 'disable', file: 'missing.jar' },
+  ] }));
+  const r = pending.apply(game);
+  assert.strictEqual(r.applied, 3);
+  assert.strictEqual(r.errors.length, 2);
+  assert.ok(fs.existsSync(path.join(mods, 'a.jar.disabled')));
+  assert.ok(fs.existsSync(path.join(mods, 'b.jar')));
+  assert.ok(fs.existsSync(path.join(mods, '.nexus-removed', 'c.jar')));
+  assert.ok(!fs.existsSync(path.join(game, 'nexus', 'pending-mods.json')));
+});

@@ -74,6 +74,8 @@ public final class NexusClient implements ClientModInitializer {
     private KeyMapping clickGuiKey, zoomKey;
     private final Map<Integer, Boolean> keyStates = new HashMap<>();
     private int autosave;
+    private dev.nexus.client.modmanager.ModManager modManager;
+    private dev.nexus.client.config.BackupManager backups;
 
     public static NexusClient get() { return instance; }
     public static boolean ready() { return instance != null && instance.modules != null; }
@@ -88,6 +90,8 @@ public final class NexusClient implements ClientModInitializer {
         LOG.info("Nexus Client starting in {} edition", edition);
 
         config = new ConfigManager(mc.gameDirectory.toPath());
+        modManager = new dev.nexus.client.modmanager.ModManager(mc.gameDirectory.toPath());
+        backups = new dev.nexus.client.config.BackupManager(mc.gameDirectory.toPath());
         modules = new ModuleManager(edition);
         registerModules();
 
@@ -188,6 +192,8 @@ public final class NexusClient implements ClientModInitializer {
     }
 
     public Edition edition() { return edition; }
+    public dev.nexus.client.modmanager.ModManager modManager() { return modManager; }
+    public dev.nexus.client.config.BackupManager backups() { return backups; }
     public ModuleManager modules() { return modules; }
     public ConfigManager config() { return config; }
     public ClientSettings settings() { return settings; }

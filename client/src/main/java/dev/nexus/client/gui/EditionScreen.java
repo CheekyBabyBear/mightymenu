@@ -34,7 +34,6 @@ public final class EditionScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float d) {
-        renderBackground(g, mx, my, d);
         anim = Render.approach(anim, 1, 0.15f);
         Render.textCentered(g, "CHOOSE YOUR EDITION", width / 2, tile(0)[1] - 24, 0xFFFFFFFF);
         Edition cur = NexusClient.get().edition();

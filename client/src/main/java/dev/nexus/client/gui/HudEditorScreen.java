@@ -37,7 +37,6 @@ public final class HudEditorScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float delta) {
-        renderBackground(g, mx, my, delta);
         int accent = NexusClient.get().accent();
         if (dragging != null) {
             if (snapX) g.fill(width / 2, 0, width / 2 + 1, height, Render.withAlpha(accent, 0x90));
