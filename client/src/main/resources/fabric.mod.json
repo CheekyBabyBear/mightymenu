@@ -15,9 +15,9 @@
   "mixins": ["nexus.mixins.json"],
   "accessWidener": "nexus.accesswidener",
   "depends": {
-    "fabricloader": ">=0.17.0",
+    "fabricloader": ">=${loader_min}",
     "minecraft": "~${minecraft_version}",
-    "java": ">=21",
+    "java": ">=${java_version}",
     "fabric-api": "*"
   },
   "suggests": {

@@ -369,7 +369,7 @@ async function loadManifest() {
   sel.value = prev || (state.manifest.versions.some((v) => v.id === '1.21.11') ? '1.21.11' : state.manifest.latest.release);
   updateLoaderVersions();
 }
-const SUPPORTED = () => (state.news && state.news.supported && state.news.supported.length ? state.news.supported : ['1.21.11']);
+const SUPPORTED = () => (state.news && state.news.supported && state.news.supported.length ? state.news.supported : ['1.21.11', '26.2']);
 async function updateLoaderVersions() {
   const loader = $('#newLoader').value, game = $('#newVersion').value;
   const sel = $('#newLoaderVersion'); sel.innerHTML = ''; sel.append(el('option', { value: '' }, 'Latest stable'));
