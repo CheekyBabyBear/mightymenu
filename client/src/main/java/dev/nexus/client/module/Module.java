@@ -21,6 +21,12 @@ public abstract class Module {
     public final Category category;
     /** Restricted modules affect gameplay; they obey {@link ServerPolicy}. */
     public final boolean restricted;
+    /** Server-rules badge shown in the GUI. */
+    public Compat compat;
+    /** Modules switched on automatically when this one is enabled. */
+    private final List<Class<? extends Module>> dependencies = new ArrayList<>();
+    /** Free-form note shown in the GUI (version limits, "needs Baritone", ...). */
+    private String compatibilityNote;
     private boolean enabled;
     private boolean favorite;
     private final List<Setting<?>> settings = new ArrayList<>();
@@ -35,6 +41,7 @@ public abstract class Module {
         this.description = description;
         this.category = category;
         this.restricted = restricted;
+        this.compat = restricted ? Compat.MAY_BREAK_RULES : Compat.CLIENT_SIDE;
         this.keybind = new KeySetting("Keybind", "Key that toggles this module", -1);
     }
 
@@ -42,6 +49,15 @@ public abstract class Module {
         settings.add(setting);
         return setting;
     }
+
+    /** Marks a non-restricted module that still reveals hidden information (ESP, finders). */
+    protected void visualAdvantage() { if (!restricted) compat = Compat.VISUAL_ADVANTAGE; }
+
+    protected void dependsOn(Class<? extends Module> dep) { dependencies.add(dep); }
+    public List<Class<? extends Module>> dependencies() { return Collections.unmodifiableList(dependencies); }
+
+    protected void note(String text) { compatibilityNote = text; }
+    public String compatibilityNote() { return compatibilityNote; }
 
     public List<Setting<?>> settings() { return Collections.unmodifiableList(settings); }
 
@@ -64,6 +80,13 @@ public abstract class Module {
             }
         }
         enabled = value;
+        if (value) {
+            for (Class<? extends Module> dep : dependencies) {
+                Module d = NexusClient.get().modules().get(dep);
+                if (!d.isEnabled()) d.setEnabled(true, false);
+            }
+        }
+        NexusClient.get().modules().onToggled(this, notify);
         try {
             if (value) onEnable(); else onDisable();
         } catch (Throwable t) {
@@ -78,6 +101,8 @@ public abstract class Module {
     protected void onDisable() {}
     public void onTick() {}
     public void onHud(GuiGraphics g, float tickDelta) {}
+    /** Called after entities are drawn; use {@link dev.nexus.client.render.WorldRender} helpers. */
+    public void onWorldRender(net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext ctx) {}
 
     /** Text shown next to the module in the ArrayList HUD, or null. */
     public String info() { return null; }
