@@ -1,0 +1,19 @@
+# Nexus Client
+One client, two modes. NORMAL is a clean PvP and performance client with no gameplay advantages. NEXUS adds utility, automation and experimentation modules that only run in singleplayer or on servers you have allowed.
+
+# Server rules
+Modules are tagged in the Click GUI:
+- CLIENT: purely cosmetic or informational. Safe everywhere.
+- VISUAL: shows information vanilla does not (ESP, finders). Some servers forbid these.
+- MAY BREAK RULES: changes how you play (combat, movement, automation). Off on servers unless you run /nexus server allow, and only do that where the server permits it.
+
+# Accounts
+Accounts and the NORMAL/NEXUS mode are picked in the Nexus Launcher. Offline names work in singleplayer, LAN and offline-mode servers only. Microsoft sign-in is stored with Windows' own credential protection on this PC. Nexus never sends your tokens anywhere other than Microsoft and Mojang.
+
+# Credits
+Built on Fabric. Optional integrations: Baritone, Sodium, Lithium and other performance mods are detected and shown on the Performance page. Nexus does not bundle them.
+
+# Keys
+- Right Shift: Click GUI
+- C: Zoom
+- Left Alt (hold): Freelook

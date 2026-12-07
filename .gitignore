@@ -1,0 +1,7 @@
+client/.gradle/
+client/build/
+client/run/
+launcher/node_modules/
+launcher/dist/
+launcher/resources/mod/*.jar
+*.log

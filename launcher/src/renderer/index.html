@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cdn.modrinth.com; style-src 'self'; script-src 'self'; connect-src 'none'" />
+  <title>Nexus Client</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="mode-NORMAL">
+  <div class="bg" id="bg"><div class="aurora"></div><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><div class="hills"></div></div>
+  <div class="snow" id="snow" aria-hidden="true"></div>
+  <header class="titlebar">
+    <div class="brand"><span class="logo">&#x2744;</span> NEXUS <b>CLIENT</b></div>
+    <div class="garland" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="edition-pill" id="editionPill">NORMAL MODE</div>
+  </header>
+  <nav class="sidebar" id="nav">
+    <button data-page="home" class="active"><i>&#x2302;</i><span data-i18n="nav.home">Home</span></button>
+    <button data-page="accounts"><i>&#x263A;</i><span data-i18n="nav.accounts">Accounts</span></button>
+    <button data-page="versions"><i>&#x2630;</i><span data-i18n="nav.versions">Versions</span></button>
+    <button data-page="mods"><i>&#x2726;</i><span data-i18n="nav.mods">Mods</span></button>
+    <button data-page="modpacks"><i>&#x29C9;</i><span data-i18n="nav.modpacks">Modpacks</span></button>
+    <button data-page="launch"><i>&#x2699;</i><span data-i18n="nav.launch">Launch options</span></button>
+    <button data-page="performance"><i>&#x26A1;</i><span data-i18n="nav.performance">Performance</span></button>
+    <button data-page="news"><i>&#x2709;</i><span data-i18n="nav.news">News</span></button>
+    <div class="spacer"></div>
+    <div class="nav-account" id="navAccount"><canvas width="28" height="28" id="navHead"></canvas><div><b id="navAccountName">No account</b><span id="navAccountType" class="small muted"></span></div></div>
+    <button data-page="settings"><i>&#x2731;</i><span data-i18n="nav.settings">Settings</span></button>
+  </nav>
+
+  <main id="main">
+    <!-- HOME / DASHBOARD -->
+    <section class="page active" id="page-home">
+      <div class="hero glass">
+        <div class="hero-text">
+          <div class="logo-big"><span>&#x2744;</span> NEXUS <b>CLIENT</b></div>
+          <h1 id="welcome">Welcome back</h1>
+          <div class="chips">
+            <span class="chip" id="dashUser">No account</span>
+            <span class="chip" id="dashVersion">No installation</span>
+            <span class="chip" id="dashJava">Java: auto</span>
+            <span class="chip" id="dashClient">Client: -</span>
+          </div>
+        </div>
+        <div class="hero-skin"><canvas id="dashSkin" width="80" height="160"></canvas></div>
+      </div>
+
+      <div class="mode-picker">
+        <button class="mode-card normal" data-mode="NORMAL">
+          <div class="mode-glow"></div>
+          <div class="mode-top"><span class="mode-badge" data-i18n="home.mode">MODE</span><span class="mode-check">&#x2713;</span></div>
+          <div class="mode-name">NORMAL</div>
+          <div class="mode-sub">Performance, legit PvP HUD, vanilla friendly</div>
+        </button>
+        <button class="mode-card nexus" data-mode="NEXUS">
+          <div class="mode-glow"></div>
+          <div class="mode-top"><span class="mode-badge" data-i18n="home.mode">MODE</span><span class="mode-check">&#x2713;</span></div>
+          <div class="mode-name">NEXUS</div>
+          <div class="mode-sub">Advanced utility, Baritone, separate configs</div>
+        </button>
+      </div>
+
+      <div class="glass launchbar">
+        <div class="field grow"><label data-i18n="home.installation">Installation</label><select id="playInstance"></select></div>
+        <div class="field"><label data-i18n="home.memory">Memory</label><div class="row gap"><input type="range" id="playRam" min="1024" max="16384" step="512" /><span id="playRamLabel" class="mono"></span></div></div>
+        <button class="btn primary launch" id="launchBtn"><span data-i18n="home.launch">LAUNCH</span><small id="launchSub">NORMAL MODE</small></button>
+      </div>
+      <div class="glass card" id="progressCard" hidden>
+        <div class="row between"><b id="progressStage">Preparing</b><div class="row gap"><span id="progressPct" class="mono"></span><button class="btn small" id="cancelBtn" data-i18n="common.cancel">Cancel</button></div></div>
+        <div class="bar"><div id="progressBar"></div></div>
+      </div>
+
+      <div class="grid2">
+        <div class="glass card">
+          <div class="row between"><h3 data-i18n="home.news">News &amp; announcements</h3><button class="btn small" data-goto="news" data-i18n="common.all">See all</button></div>
+          <div id="homeNews" class="news-list"></div>
+        </div>
+        <div class="glass card">
+          <h3 data-i18n="home.status">Status</h3>
+          <div class="status-rows">
+            <div><span class="muted">Launcher update</span><b id="homeUpdate">Checking...</b></div>
+            <div><span class="muted">Nexus Client</span><b id="homeClientUpdate">-</b></div>
+            <div><span class="muted">Last played</span><b id="homeLast">-</b></div>
+            <div><span class="muted">Game</span><b id="homeGame">Not running</b></div>
+          </div>
+          <h3 class="mt" data-i18n="home.changelog">Latest changelog</h3>
+          <div id="homeChangelog" class="muted small"></div>
+        </div>
+      </div>
+      <div class="glass card">
+        <div class="row between"><h3 data-i18n="home.log">Game log</h3><div class="row gap"><button class="btn small" id="killBtn" disabled>Stop game</button><button class="btn small" id="crashBtn">Crash reports</button><button class="btn small" id="logsBtn" data-i18n="common.openLogs">Open logs</button></div></div>
+        <pre id="gameLog" class="log"></pre>
+      </div>
+    </section>
+
+    <!-- ACCOUNTS + SKINS -->
+    <section class="page" id="page-accounts">
+      <h2 data-i18n="nav.accounts">Accounts</h2>
+      <div class="grid2">
+        <div class="glass card">
+          <h3>Microsoft account</h3>
+          <p class="muted small">Sign in through Microsoft's own page. The launcher never sees your password. Tokens are encrypted with Windows' credential protection (DPAPI) and only sent to Microsoft and Mojang.</p>
+          <div class="row gap"><button class="btn primary" id="msLogin">Sign in with Microsoft</button><button class="btn" id="msCancel" hidden data-i18n="common.cancel">Cancel</button></div>
+          <div id="msCode" class="code" hidden></div>
+        </div>
+        <div class="glass card">
+          <h3>Offline name</h3>
+          <p class="muted small">Offline ("cracked") names work in singleplayer, on LAN and on servers running in offline mode only. Online-mode servers will reject them; the launcher does not try to get around that.</p>
+          <div class="row gap"><input id="offlineName" placeholder="Username" maxlength="16" /><button class="btn" id="addOffline">Add</button></div>
+        </div>
+      </div>
+      <div class="glass card"><h3>Saved accounts</h3><div id="accountList" class="list"></div></div>
+
+      <div class="glass card">
+        <div class="row between"><h3>Skin customizer</h3><div class="row gap"><button class="btn small" id="skinAdd">Add skin from file</button><button class="btn small" id="skinReset">Reset to default</button></div></div>
+        <div class="skin-studio">
+          <div class="skin-preview">
+            <canvas id="skinBig" width="160" height="320"></canvas>
+            <div class="row gap center"><button class="btn small" id="skinFlip">Turn around</button></div>
+            <div class="muted small center" id="skinPreviewLabel">Current skin</div>
+          </div>
+          <div class="grow">
+            <p class="muted small" id="skinNote">Skins are 64x64 PNG files. Applying a skin uploads it to your Microsoft account through the official Minecraft API. Offline names can only preview skins.</p>
+            <div id="skinLib" class="skin-grid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VERSIONS -->
+    <section class="page" id="page-versions">
+      <h2 data-i18n="nav.versions">Versions</h2>
+      <div class="glass card">
+        <h3>New installation</h3>
+        <div class="row gap wrap">
+          <div class="field"><label>Name</label><input id="newName" placeholder="My installation" /></div>
+          <div class="field"><label>Minecraft</label><select id="newVersion"></select></div>
+          <div class="field"><label>&nbsp;</label><label class="check"><input type="checkbox" id="showSnapshots" /> Snapshots</label></div>
+          <div class="field"><label>Loader</label><select id="newLoader"><option value="fabric">Fabric (Nexus Client)</option><option value="quilt">Quilt</option><option value="neoforge">NeoForge</option><option value="vanilla">Vanilla</option></select></div>
+          <div class="field"><label>Loader version</label><select id="newLoaderVersion"><option value="">Latest stable</option></select></div>
+          <div class="field"><label>&nbsp;</label><button class="btn primary" id="createInstance">Create</button></div>
+        </div>
+        <p class="small" id="versionNote"></p>
+      </div>
+      <div class="glass card"><h3>Installations</h3><div id="instanceList" class="list"></div></div>
+      <div class="glass card">
+        <div class="row between"><h3>Nexus Client versions</h3><div class="row gap"><select id="clientMc"></select><button class="btn small" id="clientCheck">Check for update</button><button class="btn small" id="clientRollback">Roll back</button></div></div>
+        <div id="clientUpdateBox"></div>
+        <div id="clientVersions" class="list"></div>
+        <p class="muted small">Updates are checksum-verified, your configs are backed up first, and older versions stay installed so you can roll back. Your settings, worlds and servers are never overwritten.</p>
+      </div>
+      <div class="glass card">
+        <div class="row between"><h3>Config backups</h3><div class="row gap"><select id="backupInstance"></select><button class="btn small" id="backupNow">Back up now</button><button class="btn small" id="backupOpen">Open folder</button></div></div>
+        <div id="backupList" class="list"></div>
+      </div>
+    </section>
+
+    <!-- MODS -->
+    <section class="page" id="page-mods">
+      <h2 data-i18n="nav.mods">Mods</h2>
+      <div class="glass card">
+        <div class="row gap wrap">
+          <div class="field"><label>Installation</label><select id="modInstance"></select></div>
+          <div class="field grow"><label>Filter installed</label><input id="modFilter" placeholder="Search installed mods..." /></div>
+          <div class="field"><label>&nbsp;</label><div class="row gap"><button class="btn" id="modImport">Import jar</button><button class="btn" id="modUpdates">Check updates</button></div></div>
+        </div>
+        <div class="row gap wrap" id="fabricApiRow"></div>
+        <div id="modProblems"></div>
+        <div id="modUpdateList"></div>
+      </div>
+      <div class="glass card">
+        <div class="row between"><h3>Installed mods</h3><div class="row gap"><select id="modProfileSel"><option value="">Mod profiles...</option></select><button class="btn small" id="modProfileApply">Apply</button><button class="btn small" id="modProfileSave">Save current as...</button><button class="btn small" id="modProfileDelete">Delete</button><button class="btn small" id="verifyBtn">Verify pack files</button></div></div>
+        <p class="muted small">Each mod can be on or off separately for NORMAL and NEXUS mode. The launcher switches them right before the game starts.</p>
+        <div id="installedMods" class="list"></div>
+      </div>
+      <div class="glass card">
+        <div class="row gap"><div class="field"><label>Type</label><select id="modType"><option value="mod">Mods</option><option value="resourcepack">Resource packs</option><option value="shader">Shaders</option></select></div><div class="field grow"><label>Browse Modrinth</label><input id="modSearch" placeholder="Sodium, Iris, Lithium..." /></div><div class="field"><label>&nbsp;</label><button class="btn" id="modGo">Search</button></div></div>
+        <div id="modResults" class="results"></div>
+      </div>
+    </section>
+
+    <!-- MODPACKS -->
+    <section class="page" id="page-modpacks">
+      <h2 data-i18n="nav.modpacks">Modpacks</h2>
+      <div class="glass card drop" id="packDrop">
+        <h3>Import a modpack</h3>
+        <p class="muted">Supports <b>.mrpack</b> (Modrinth), <b>.nexuspack</b> and <b>DawnPack</b> files. Every file is hash-checked and only downloaded from trusted hosts. Imported packs never run scripts.</p>
+        <div class="row gap"><button class="btn primary" id="pickPack">Choose file...</button><button class="btn" id="convertPack" disabled>Export as NexusPack</button></div>
+        <div id="packInfo"></div>
+      </div>
+      <div class="glass card">
+        <h3>Your modpacks</h3>
+        <p class="muted small">Select a modpack to export it as a <b>.nexuspack</b>.</p>
+        <div id="packList" class="list"></div>
+        <div id="exportPanel" class="export-panel" hidden>
+          <div class="row between"><h3 id="exportTitle">Export</h3><button class="btn small" id="exportClose">Close</button></div>
+          <div class="row gap wrap">
+            <div class="field"><label>Pack id</label><input id="npId" placeholder="my-pack" /></div>
+            <div class="field"><label>Name</label><input id="npName" /></div>
+            <div class="field"><label>Version</label><input id="npVersion" value="1.0.0" /></div>
+            <div class="field"><label>Author</label><input id="npAuthor" /></div>
+            <div class="field"><label>Default edition</label><select id="npMode"><option value="">Player chooses</option><option>NORMAL</option><option>NEXUS</option></select></div>
+          </div>
+          <div class="field"><label>Description</label><textarea id="npDesc" rows="2"></textarea></div>
+          <div class="row gap wrap">
+            <label class="check"><input type="checkbox" data-inc="mods" checked /> Mods</label>
+            <label class="check"><input type="checkbox" data-inc="resourcepacks" checked /> Resource packs</label>
+            <label class="check"><input type="checkbox" data-inc="shaderpacks" checked /> Shader packs</label>
+            <label class="check"><input type="checkbox" data-inc="config" checked /> Configs</label>
+            <label class="check"><input type="checkbox" data-inc="nexus" checked /> Nexus profiles &amp; HUD</label>
+            <label class="check"><input type="checkbox" id="npIcon" /> Choose icon</label>
+          </div>
+          <button class="btn primary" id="npCreate">Export .nexuspack</button>
+          <p class="muted small">Files found on Modrinth are referenced by URL + SHA-512, everything else is embedded with a SHA-256 checksum.</p>
+          <div id="npResult"></div>
+        </div>
+      </div>
+      <div class="glass card"><h3>Browse Modrinth modpacks</h3>
+        <div class="row gap"><input id="mpSearch" class="grow" placeholder="Search modpacks..." /><button class="btn" id="mpGo">Search</button></div>
+        <p class="muted small">Opens the pack page so you can download the .mrpack file, then import it above.</p>
+        <div id="mpResults" class="results"></div>
+      </div>
+    </section>
+
+
+    <!-- LAUNCH OPTIONS -->
+    <section class="page" id="page-launch">
+      <h2 data-i18n="nav.launch">Launch options</h2>
+      <div class="glass card">
+        <h3>Memory <span class="muted small" id="memInfo"></span></h3>
+        <div class="row gap wrap">
+          <div class="field"><label>Maximum (MB) for <span id="memModeLabel">NORMAL</span> mode</label><div class="row gap"><input type="range" id="lMax" min="1024" max="16384" step="256" /><input type="number" id="lMaxNum" min="1024" step="256" class="num" /></div></div>
+          <div class="field"><label>Minimum (MB)</label><input type="number" id="lMin" min="512" step="256" class="num" /></div>
+          <div class="field"><label>&nbsp;</label><button class="btn small" id="lRecommend">Use recommended</button></div>
+        </div>
+      </div>
+      <div class="glass card">
+        <h3>Java</h3>
+        <div class="field"><label>Java executable (empty = managed runtime, recommended)</label><div class="row gap"><input id="lJava" class="grow" /><button class="btn small" id="lJavaPick">Browse</button><button class="btn small" id="lJavaTest">Detect version</button></div></div>
+        <div class="small" id="lJavaResult"></div>
+        <div class="field"><label>JVM arguments for <span class="modeName">NORMAL</span> mode</label><input id="lJvm" placeholder="-XX:+UseG1GC" /></div>
+      </div>
+      <div class="glass card">
+        <h3>Game</h3>
+        <div class="row gap wrap">
+          <div class="field"><label>Width</label><input type="number" id="lW" class="num" /></div>
+          <div class="field"><label>Height</label><input type="number" id="lH" class="num" /></div>
+          <div class="field"><label>&nbsp;</label><label class="check"><input type="checkbox" id="lFull" /> Fullscreen</label></div>
+          <div class="field grow"><label>Extra game arguments</label><input id="lGameArgs" placeholder="--quickPlaySingleplayer MyWorld" /></div>
+        </div>
+        <div class="field"><label>Game directory</label><div class="row gap"><input id="lDir" class="grow" readonly /><button class="btn small" id="lDirOpen">Open</button></div></div>
+        <div class="field"><label>When the game starts</label><select id="lBehavior"><option value="keep">Keep the launcher open</option><option value="minimize">Minimize the launcher</option><option value="hide">Hide the launcher until the game closes</option></select></div>
+      </div>
+      <div class="row gap"><button class="btn primary" id="lSave" data-i18n="common.save">Save</button><span class="muted small">Mode-specific values are saved for the mode selected on Home.</span></div>
+    </section>
+
+    <!-- PERFORMANCE -->
+    <section class="page" id="page-performance">
+      <h2 data-i18n="nav.performance">Performance</h2>
+      <div class="tiles4">
+        <div class="glass stat"><span>CPU</span><b id="pCpu">-</b><small id="pCpuModel"></small></div>
+        <div class="glass stat"><span>RAM</span><b id="pRam">-</b><small id="pRamFree"></small></div>
+        <div class="glass stat"><span>Minecraft RAM</span><b id="pAlloc">-</b><small id="pAllocRec"></small></div>
+        <div class="glass stat"><span>Disk</span><b id="pDisk">-</b><small id="pDiskTotal"></small></div>
+      </div>
+      <div class="grid2">
+        <div class="glass card"><h3>Hardware</h3><div class="status-rows"><div><span class="muted">GPU</span><b id="pGpu">-</b></div><div><span class="muted">Java</span><b id="pJava">-</b></div><div><span class="muted">Minecraft</span><b id="pProc">-</b></div></div><div class="cpu-graph"><canvas id="pGraph" width="460" height="80"></canvas></div></div>
+        <div class="glass card"><h3>Recommendations</h3><ul id="pRecs" class="recs"></ul></div>
+      </div>
+    </section>
+
+    <!-- NEWS -->
+    <section class="page" id="page-news">
+      <h2 data-i18n="nav.news">News</h2>
+      <div class="row gap wrap" id="newsFilters"></div>
+      <div class="glass card"><div class="muted small" id="newsSource"></div><div id="newsList" class="news-list big"></div></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="page" id="page-settings">
+      <h2 data-i18n="nav.settings">Settings</h2>
+      <div class="grid2">
+        <div class="glass card">
+          <h3>Appearance</h3>
+          <div class="field"><label>Theme</label><select id="sTheme"><option value="christmas">Christmas</option><option value="frost">Frost</option><option value="classic">Classic dark</option></select></div>
+          <label class="check"><input type="checkbox" id="sXmas" /> Christmas effects (garland, snow)</label>
+          <div class="field"><label>Snowfall intensity <span id="sSnowLbl" class="mono"></span></label><input type="range" id="sSnow" min="0" max="150" step="5" /></div>
+          <div class="field"><label>Background</label><select id="sBg"><option value="aurora">Animated aurora</option><option value="snowfield">Snowy hills</option><option value="night">Starry night</option><option value="plain">Plain</option></select></div>
+          <div class="field"><label>Accent colour</label><div class="row gap"><input type="color" id="sAccent" /><label class="check"><input type="checkbox" id="sAccentMode" /> Use the mode's colour</label></div></div>
+          <div class="field"><label>Animations</label><select id="sAnim"><option value="full">Full</option><option value="reduced">Reduced</option><option value="off">Off</option></select></div>
+          <div class="field"><label>Language</label><select id="sLang"><option value="en">English</option><option value="es">Español</option><option value="de">Deutsch</option></select></div>
+        </div>
+        <div class="glass card">
+          <h3>Startup &amp; launch</h3>
+          <label class="check"><input type="checkbox" id="sLogin" /> Start with Windows (in the tray)</label>
+          <label class="check"><input type="checkbox" id="sMin" /> Start minimized</label>
+          <div class="field"><label>When the game starts</label><select id="sBehavior"><option value="keep">Keep the launcher open</option><option value="minimize">Minimize</option><option value="hide">Hide until the game closes</option></select></div>
+          <div class="field"><label>Baritone prompt in NEXUS mode</label><select id="sBaritone"><option value="ask">Ask before launch</option><option value="never">Never ask</option></select></div>
+          <h3 class="mt">Notifications</h3>
+          <label class="check"><input type="checkbox" id="sNotifyUpd" /> Updates available</label>
+          <label class="check"><input type="checkbox" id="sNotifyExit" /> Game closed or crashed</label>
+        </div>
+        <div class="glass card">
+          <h3>Updates &amp; downloads</h3>
+          <label class="check"><input type="checkbox" id="sAuto" /> Check for updates on start</label>
+          <div class="field"><label>Launcher update feed (https)</label><input id="sFeed" placeholder="https://example.com/nexus/launcher.json" /></div>
+          <div class="field"><label>Nexus Client update feed (https)</label><input id="sClientFeed" placeholder="https://example.com/nexus/client.json" /></div>
+          <div class="field"><label>News feed (https)</label><input id="sNews" placeholder="https://example.com/nexus/news.json" /></div>
+          <div class="field"><label>Download location</label><div class="row gap"><input id="sDl" class="grow" placeholder="Default (inside the data folder)" readonly /><button class="btn small" id="sDlPick">Change</button><button class="btn small" id="sDlReset">Default</button></div></div>
+          <div class="row gap"><button class="btn small" id="checkUpdate">Check launcher update</button><span id="updateResult" class="muted small"></span></div>
+        </div>
+        <div class="glass card">
+          <h3>Discord &amp; account</h3>
+          <label class="check"><input type="checkbox" id="sDiscord" /> Discord Rich Presence</label>
+          <div class="field"><label>Discord application ID</label><input id="sDiscordId" placeholder="Create one at discord.com/developers" /></div>
+          <div class="small muted" id="sDiscordStatus"></div>
+          <div class="field mt"><label>Microsoft (Azure) client ID</label><input id="sClient" placeholder="00000000-0000-0000-0000-000000000000" /></div>
+          <p class="muted small">Minecraft only accepts sign-ins from Azure apps Mojang has approved for the Minecraft API.</p>
+          <h3 class="mt">Logging</h3>
+          <div class="field"><label>Log level</label><select id="sLog"><option value="info">Normal</option><option value="debug">Detailed (debug)</option></select></div>
+          <div class="row gap"><button class="btn small" id="openLogs" data-i18n="common.openLogs">Open logs</button><button class="btn small" id="openData">Open data folder</button></div>
+        </div>
+      </div>
+      <div class="row gap"><button class="btn primary" id="saveSettings" data-i18n="common.save">Save</button><button class="btn danger" id="resetSettings">Reset settings</button><span class="muted small" id="dataDir"></span></div>
+    </section>
+  </main>
+
+  <div class="modal" id="modal" hidden><div class="modal-box glass"><h3 id="modalTitle"></h3><div id="modalBody" class="muted"></div><div class="row gap end" id="modalActions"></div></div></div>
+  <div id="toast" class="toast" hidden></div>
+  <script src="i18n.js"></script>
+  <script src="skinview.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

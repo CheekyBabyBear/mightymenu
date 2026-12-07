@@ -1,0 +1,33 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.nexus.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "BlockEntityRenderDispatcherMixin",
+    "ButtonStyleMixin",
+    "CameraMixin",
+    "EntityMixin",
+    "EntityRenderDispatcherMixin",
+    "EntityTurnMixin",
+    "FramerateLimitTrackerMixin",
+    "FreecamInputMixin",
+    "GameRendererMixin",
+    "KeyboardHandlerMixin",
+    "LightTextureMixin",
+    "LocalPlayerMixin",
+    "MinecraftAccessor",
+    "MinecraftFrameMixin",
+    "MinecraftMixin",
+    "MouseHandlerMixin",
+    "MultiPlayerGameModeAccessor",
+    "ParticleEngineMixin",
+    "PlayerEdgeMixin",
+    "PlayerTabOverlayMixin",
+    "ScreenBackgroundMixin",
+    "TitleScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
