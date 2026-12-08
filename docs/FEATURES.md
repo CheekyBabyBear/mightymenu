@@ -8,10 +8,26 @@ Badges (shown in the Click GUI):
 - **MAY BREAK RULES**: changes gameplay. Blocked on multiplayer servers unless you run `/nexus server allow` there.
 
 ## Minecraft versions
-| Version | Status | Notes |
-|---|---|---|
-| 1.21.11 (Fabric) | 🟡 | Default target. Jar contents unchanged by the 26.2 port |
-| 26.2 (Fabric) | 🟡 | All modules and mixins ported; none are marked "Not available on 26.2". Checked in game (dev client): Nexus main menu, Click GUI in NEXUS mode, HUD, world rendering (Waypoint Beams), commands, Fullbright. The other modules compile and load but still need an in-game pass on 26.2 |
+One shared core plus a small adapter per version (see VERSIONS.md). Every target builds; no module or
+mixin is marked "Not available" on any version. Differences that remain are listed per version.
+
+| Jar target | Runs on | Java | In-game check | Differences from 1.21.11 |
+|---|---|---|---|---|
+| 26.3 | 26.3 | 25 | 🟡 main menu loads (dev client) | Keys are SDL scancodes, so keybinds start fresh; Mod Manager's Import button says the file picker is unavailable (26.3 no longer ships TinyFD); arm swings from Auto Clicker/Triggerbot/Anti AFK are client-side like vanilla's |
+| 26.2 | 26.2 | 25 | 🟡 main menu, Click GUI (NEXUS), HUD, Waypoint Beams, commands, Fullbright (dev client) | none |
+| 26.1.2 | 26.1, 26.1.1, 26.1.2 | 25 | 🟡 builds | none |
+| 1.21.11 | 1.21.11 | 21 | 🟡 | reference version |
+| 1.21.10 | 1.21.9, 1.21.10 | 21 | 🟡 builds | World lines (ESP, tracers, waypoints...) use the default line width; the Width settings have no effect |
+| 1.21.8 | 1.21.6 to 1.21.8 | 21 | 🟡 builds | as 1.21.10 |
+| 1.21.5 | 1.21.5 | 21 | 🟡 builds | as 1.21.10 |
+| 1.21.4 | 1.21.4 | 21 | 🟡 builds | as 1.21.10 |
+| 1.21.1 | 1.21, 1.21.1 | 21 | 🟡 builds | as 1.21.10 |
+| 1.20.6 | 1.20.5, 1.20.6 | 21 | 🟡 builds | as 1.21.10 |
+| 1.20.4 | 1.20.3, 1.20.4 | 17 | 🟡 builds | as 1.21.10; winter background replaces the dirt menu background, scrolling lists keep the vanilla one |
+| 1.20.1 | 1.20, 1.20.1 | 17 | 🟡 builds | as 1.20.4 |
+
+Unsupported modules per version: none. The marker exists (versions/<mc>.support.json) for any future
+module that cannot work on a version; the Click GUI then shows "Not available on <version>".
 
 ## NORMAL mode (also available in NEXUS with separate settings)
 | Module | Status | Badge |

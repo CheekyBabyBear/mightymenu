@@ -114,8 +114,22 @@ class Log4jXml {
   }
 }
 
+/**
+ * Minecraft versions that use the client jar built for another patch of the same line
+ * (the jars declare these ranges in their fabric.mod.json).
+ */
+const SHARED_TARGETS = {
+  '26.1': '26.1.2', '26.1.1': '26.1.2',
+  '1.21.9': '1.21.10', '1.21.6': '1.21.8', '1.21.7': '1.21.8', '1.21': '1.21.1',
+  '1.20.5': '1.20.6', '1.20.3': '1.20.4', '1.20': '1.20.1',
+};
+
+/** The Minecraft version whose client jar runs on mcVersion. */
+function modTargetFor(mcVersion) { return SHARED_TARGETS[mcVersion] || mcVersion; }
+
 /** Locates the bundled Nexus client mod for a Minecraft version. */
 function bundledModFor(mcVersion) {
+  mcVersion = modTargetFor(mcVersion);
   const candidates = [
     process.env.NEXUS_MOD_DIR,
     process.resourcesPath && path.join(process.resourcesPath, 'mod'),
@@ -225,4 +239,4 @@ async function launch({ instanceId, mode, account, hooks = {} }) {
   return child;
 }
 
-module.exports = { Log4jXml, launch, buildArgs, flattenArgs, substitute, bundledModFor, MODES };
+module.exports = { Log4jXml, launch, buildArgs, flattenArgs, substitute, bundledModFor, modTargetFor, MODES };
