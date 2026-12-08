@@ -3,6 +3,7 @@ package dev.nexus.client;
 
 
 import dev.nexus.client.compat.Client;
+import dev.nexus.client.compat.Hud;
 import dev.nexus.client.compat.Input;
 import dev.nexus.client.command.NexusCommands;
 import dev.nexus.client.config.ConfigManager;
@@ -37,8 +38,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
@@ -95,16 +94,14 @@ public final class NexusClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         dailyBackup();
-        HudElementRegistry.addLast(id("hud"), (g, delta) -> {
+        Hud.register((g, delta) -> {
             if (Client.hudHidden()) return;
             modules.renderHud(g, delta.getGameTimeDeltaPartialTick(true));
             notifications.render(g);
-        });
-        HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, original -> (g, delta) -> {
+        }, (g, delta, original) -> {
             CustomCrosshair cc = modules.get(CustomCrosshair.class);
             if (cc.isEnabled()) cc.draw(g); else original.render(g, delta);
-        });
-        HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD, original -> (g, delta) -> {
+        }, (g, delta, original) -> {
             CustomScoreboard sb = modules.get(CustomScoreboard.class);
             if (!sb.begin(g)) return;
             try { original.render(g, delta); } finally { sb.end(g); }

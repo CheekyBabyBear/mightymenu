@@ -21,7 +21,7 @@
 fabric\.api\.client\.keybinding\.v1\.KeyBindingHelper => fabric.api.client.keymapping.v1.KeyMappingHelper
 \bKeyBindingHelper\.registerKeyBinding\( => KeyMappingHelper.registerKeyMapping(
 \bKeyBindingHelper\b => KeyMappingHelper
-\boriginal\.render\(g, delta\) => original.extractRenderState(g, delta)
+\boriginal::render\b => original::extractRenderState
 \bScreenEvents\.afterRender\( => ScreenEvents.afterExtract(
 
 # World rendering: WorldRenderContext/WorldRenderEvents became LevelRenderContext/LevelRenderEvents.

@@ -23,7 +23,7 @@ import org.joml.Vector3f;
 public final class WorldRender {
     private WorldRender() {}
 
-    public static Vec3 camera() { return Client.camera().position(); }
+    public static Vec3 camera() { return Client.camera().getPosition(); }
 
     public static VertexConsumer lines(WorldRenderContext ctx) { return ctx.consumers().getBuffer(RenderType.lines()); }
 
@@ -66,7 +66,7 @@ public final class WorldRender {
     public static Vec3 tracerOrigin() {
         var cam = Client.camera();
         org.joml.Vector3fc f = cam.getLookVector();
-        return cam.position().add(f.x() * 0.5, f.y() * 0.5, f.z() * 0.5);
+        return cam.getPosition().add(f.x() * 0.5, f.y() * 0.5, f.z() * 0.5);
     }
 
     /** Small flat X marker on top of a block (light overlay, path nodes). */

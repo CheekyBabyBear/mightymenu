@@ -149,13 +149,17 @@ processResources {
         "loader_min": project.loader_min,
     ]
     def mixinsExcluded = disabledMixins.keySet() as List
+    // Version-only mixins (from the target's overlays) are added to the mixin config.
+    def mixinsExtra = listProp('extra_mixins')
     inputs.properties props
     inputs.property 'disabledMixins', mixinsExcluded.join(',')
+    inputs.property 'extraMixins', mixinsExtra.join(',')
     filesMatching("fabric.mod.json") { expand props }
     filesMatching("nexus.mixins.json") {
         expand props
         // Mixins disabled for this target are left out of the mixin config.
         filter { String l -> mixinsExcluded.any { l.trim() == "\"${it}\"," || l.trim() == "\"${it}\"" } ? null : l }
+        filter { String l -> l.trim() == '"client": [' && !mixinsExtra.isEmpty() ? l + mixinsExtra.collect { ' "' + it + '",' }.join('') : l }
     }
     // A trailing comma can be left behind when the last mixin is removed; keep the JSON valid.
     doLast {
