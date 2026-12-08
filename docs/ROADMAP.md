@@ -1,6 +1,6 @@
 # Nexus Client roadmap
 
-Target: Fabric, Minecraft 1.21.11 first. Status legend: ✅ done · 🟡 built and compiled, needs an in-game pass · 🗓 planned · ⛔ not supported.
+Targets: Fabric, Minecraft 1.20 to 26.3 (see VERSIONS.md). Status legend: ✅ done · 🟡 built and compiled, needs an in-game pass · 🗓 planned · ⛔ not supported.
 
 ## Milestone 1: Winter Update (this branch)
 - ✅ Dual-mode core: NORMAL and NEXUS keep separate modules, configs, keybinds, HUD layouts, GUI window position and profiles (`nexus/normal/…`, `nexus/nexus/…`).
@@ -27,7 +27,8 @@ Target: Fabric, Minecraft 1.21.11 first. Status legend: ✅ done · 🟡 built a
 - 🗓 Cosmetics (needs a server; nothing is sent anywhere today).
 
 ## Milestone 3: versions
-- 🗓 26.x targets (Mojang names already match; add Gradle target, fix API drift).
+- 🟡 Version adapter: one jar per version line from 1.20.1 to 26.3, all building with `gradlew buildAll`; no module unsupported anywhere. 26.2 checked in game (menu, Click GUI, HUD, world rendering), 26.3 reaches the main menu; the rest need an in-game pass.
+- 🗓 Later 26.x releases: add `client/versions/<mc>.properties` (+ `.renames` and overlay files for API drift).
 - ⛔ Forge: not planned. NeoForge launching is supported by the launcher, the mod is Fabric only.
 
 ## Rules the project follows

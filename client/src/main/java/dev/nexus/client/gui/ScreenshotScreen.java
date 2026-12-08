@@ -1,5 +1,7 @@
 package dev.nexus.client.gui;
 
+
+import dev.nexus.client.compat.Desktop;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.nexus.client.NexusClient;
 import dev.nexus.client.util.Render;
@@ -8,7 +10,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
 
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -98,11 +99,11 @@ public final class ScreenshotScreen extends NexusScreen {
     @Override
     protected double body(GuiGraphics g, int mx, int my, int x1, int y, int x2, int bottom) {
         int top = y;
-        button(g, mx, my, x1 + 2, y + 2, x1 + 92, y + 16, "Open folder", () -> Util.getPlatform().openPath(dir));
+        button(g, mx, my, x1 + 2, y + 2, x1 + 92, y + 16, "Open folder", () -> Desktop.openPath(dir));
         button(g, mx, my, x1 + 96, y + 2, x1 + 156, y + 16, "Refresh", this::refresh);
         if (selected != null) {
             Path sel = selected;
-            button(g, mx, my, x2 - 196, y + 2, x2 - 136, y + 16, "Open", () -> Util.getPlatform().openPath(sel));
+            button(g, mx, my, x2 - 196, y + 2, x2 - 136, y + 16, "Open", () -> Desktop.openPath(sel));
             button(g, mx, my, x2 - 132, y + 2, x2 - 62, y + 16, "Copy path", () -> { minecraft.keyboardHandler.setClipboard(sel.toAbsolutePath().toString()); status = "Path copied"; });
             button(g, mx, my, x2 - 58, y + 2, x2 - 2, y + 16, "Delete", () -> delete(sel));
         }
@@ -126,7 +127,7 @@ public final class ScreenshotScreen extends NexusScreen {
             else { g.fill(cx, cy, cx + THUMB_W, cy + THUMB_H, 0xFF101826); Render.textCentered(g, "❄ loading", cx + THUMB_W / 2, cy + THUMB_H / 2 - 4, Theme.TEXT_MUTED); }
             Render.text(g, trim(p.getFileName().toString().replace(".png", ""), THUMB_W - 4), cx + 2, cy + THUMB_H + 3, Theme.TEXT_DIM);
             if (visible(cy, cy + THUMB_H + 18)) hits.add(new Hit(cx, cy, cx + THUMB_W, cy + THUMB_H + 18, () -> {
-                if (p.equals(selected)) Util.getPlatform().openPath(p); else { selected = p; status = DATE.format(Instant.ofEpochMilli(p.toFile().lastModified())) + "  •  " + (p.toFile().length() / 1024) + " KB  •  click again to open"; }
+                if (p.equals(selected)) Desktop.openPath(p); else { selected = p; status = DATE.format(Instant.ofEpochMilli(p.toFile().lastModified())) + "  •  " + (p.toFile().length() / 1024) + " KB  •  click again to open"; }
             }, null));
         }
         int rows = (files.size() + cols - 1) / cols;

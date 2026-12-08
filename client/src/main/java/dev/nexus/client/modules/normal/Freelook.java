@@ -1,5 +1,7 @@
 package dev.nexus.client.modules.normal;
 
+
+import dev.nexus.client.compat.Input;
 import dev.nexus.client.module.Category;
 import dev.nexus.client.module.Module;
 import dev.nexus.client.module.setting.BoolSetting;
@@ -8,7 +10,6 @@ import dev.nexus.client.module.setting.ModeSetting;
 import dev.nexus.client.util.Keys;
 import net.minecraft.client.CameraType;
 import net.minecraft.util.Mth;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * Hold the look key to rotate the camera around your player without changing where you face
@@ -16,7 +17,7 @@ import org.lwjgl.glfw.GLFW;
  * applies the free angles). On release the camera snaps back.
  */
 public final class Freelook extends Module {
-    public final KeySetting lookKey = add(new KeySetting("Look key", "Hold to look around", GLFW.GLFW_KEY_LEFT_ALT));
+    public final KeySetting lookKey = add(new KeySetting("Look key", "Hold to look around", Input.KEY_LEFT_ALT));
     private final ModeSetting perspective = add(new ModeSetting("Perspective", "Camera while free-looking", "Third person", "Third person", "First person"));
     private final BoolSetting invertPitch = add(new BoolSetting("Invert pitch", "Invert vertical mouse while free-looking", false));
 

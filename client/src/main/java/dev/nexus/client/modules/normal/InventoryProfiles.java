@@ -1,5 +1,9 @@
 package dev.nexus.client.modules.normal;
 
+
+
+import dev.nexus.client.compat.Client;
+import dev.nexus.client.compat.Input;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.nexus.client.NexusClient;
@@ -10,7 +14,6 @@ import dev.nexus.client.module.setting.ModeSetting;
 import dev.nexus.client.module.setting.NumberSetting;
 import dev.nexus.client.util.Inventories;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.Arrays;
 
@@ -21,8 +24,8 @@ import java.util.Arrays;
  */
 public final class InventoryProfiles extends Module {
     private final ModeSetting slot = add(new ModeSetting("Layout", "Which layout slot the keys use", "1", "1", "2", "3"));
-    private final KeySetting saveKey = add(new KeySetting("Save key", "Save the current layout (inventory open)", GLFW.GLFW_KEY_K));
-    private final KeySetting restoreKey = add(new KeySetting("Restore key", "Restore the layout (inventory open)", GLFW.GLFW_KEY_L));
+    private final KeySetting saveKey = add(new KeySetting("Save key", "Save the current layout (inventory open)", Input.KEY_K));
+    private final KeySetting restoreKey = add(new KeySetting("Restore key", "Restore the layout (inventory open)", Input.KEY_L));
     private final NumberSetting delay = add(new NumberSetting("Delay (ticks)", "Ticks between swaps", 2, 1, 10, 1));
 
     private final String[][] layouts = new String[3][36];
@@ -38,12 +41,12 @@ public final class InventoryProfiles extends Module {
     private int idx() { return Integer.parseInt(slot.get()) - 1; }
 
     private boolean keyDown(int key) {
-        return key >= 0 && com.mojang.blaze3d.platform.InputConstants.isKeyDown(mc.getWindow(), key);
+        return key >= 0 && Input.isDown(key);
     }
 
     @Override public void onTick() {
         if (mc.player == null) return;
-        boolean inInv = mc.screen instanceof InventoryScreen;
+        boolean inInv = Client.screen() instanceof InventoryScreen;
         boolean s = inInv && keyDown(saveKey.get()), r = inInv && keyDown(restoreKey.get());
         if (s && !saveWas) saveLayout();
         if (r && !restoreWas) { restoring = 0; wait = 0; }

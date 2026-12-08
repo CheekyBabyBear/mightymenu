@@ -1,0 +1,9 @@
+# Renames from 1.20.6 back to 1.20.4, applied after 1.20.6.renames.
+\bnet\.minecraft\.world\.level\.chunk\.status\.ChunkStatus\b => net.minecraft.world.level.chunk.ChunkStatus
+# Item components arrived in 1.20.5.
+\bs\.has\(DataComponents\.FOOD\) => s.isEdible()
+^import net\.minecraft\.core\.component\.DataComponents;$ => ""
+# Mob effects were not registry holders before 1.20.5.
+\.getEffect\(\)\.value\(\) => .getEffect()
+# No transfer state in ConnectScreen#startConnecting before 1.20.5.
+\bConnectScreen\.startConnecting\((.*), false, null\); => ConnectScreen.startConnecting($1, false);

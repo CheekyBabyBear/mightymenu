@@ -1,0 +1,8 @@
+# Renames from 1.21.4 back to 1.21.1, applied after 1.21.4.renames.
+# Level height accessors were getMin/MaxBuildHeight before 1.21.2.
+\.getMinY\(\) => .getMinBuildHeight()
+\.getMaxY\(\) => .getMaxBuildHeight()
+\bnet\.minecraft\.server\.level\.ParticleStatus\b => net.minecraft.client.ParticleStatus
+\.getDeltaTracker\(\) => .getTimer()
+# Textured GUI blits took just the texture before 1.21.2.
+\bg\.blit\(net\.minecraft\.client\.renderer\.RenderType::guiTextured, => g.blit(

@@ -1,5 +1,7 @@
 package dev.nexus.client.modules.nexus.player;
 
+
+import dev.nexus.client.compat.Client;
 import dev.nexus.client.module.Category;
 import dev.nexus.client.module.Module;
 import dev.nexus.client.module.setting.NumberSetting;
@@ -21,7 +23,7 @@ public final class InventoryCleaner extends Module {
     public InventoryCleaner() { super("Inventory Cleaner", "Drops junk while your inventory is open", Category.PLAYER, true); }
 
     @Override public void onTick() {
-        if (!inWorld() || !(mc.screen instanceof InventoryScreen) || wait-- > 0) return;
+        if (!inWorld() || !(Client.screen() instanceof InventoryScreen) || wait-- > 0) return;
         Set<String> ids = Arrays.stream(junk.get().split("\\s+")).filter(s -> !s.isBlank())
                 .map(s -> s.contains(":") ? s : "minecraft:" + s).collect(Collectors.toSet());
         var inv = mc.player.getInventory();

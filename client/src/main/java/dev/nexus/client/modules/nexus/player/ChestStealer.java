@@ -1,5 +1,7 @@
 package dev.nexus.client.modules.nexus.player;
 
+
+import dev.nexus.client.compat.Client;
 import dev.nexus.client.module.Category;
 import dev.nexus.client.module.Module;
 import dev.nexus.client.module.setting.BoolSetting;
@@ -18,7 +20,7 @@ public final class ChestStealer extends Module {
     public ChestStealer() { super("Chest Stealer", "Takes everything out of containers you open", Category.PLAYER, true); }
 
     @Override public void onTick() {
-        if (!inWorld() || !(mc.screen instanceof AbstractContainerScreen<?> scr)) return;
+        if (!inWorld() || !(Client.screen() instanceof AbstractContainerScreen<?> scr)) return;
         var menu = scr.getMenu();
         int size;
         if (menu instanceof ChestMenu cm) size = cm.getRowCount() * 9;

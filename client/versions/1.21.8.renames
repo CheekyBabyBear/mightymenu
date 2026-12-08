@@ -1,0 +1,20 @@
+# Renames from 1.21.10 back to 1.21.8, applied after 1.21.10.renames.
+# Input events: 1.21.9 introduced KeyEvent/MouseButtonEvent; before that screens get raw values.
+# The common screens keep working with small records of the same name (src/mc1_21_8/.../compat).
+\bnet\.minecraft\.client\.input\.KeyEvent\b => dev.nexus.client.compat.KeyEvent
+\bnet\.minecraft\.client\.input\.MouseButtonEvent\b => dev.nexus.client.compat.MouseButtonEvent
+public boolean mouseClicked\(MouseButtonEvent (\w+), boolean (\w+)\) \{ => public boolean mouseClicked(double nxX, double nxY, int nxB) { MouseButtonEvent $1 = new MouseButtonEvent(nxX, nxY, nxB); boolean $2 = false;
+public boolean mouseDragged\(MouseButtonEvent (\w+), double (\w+), double (\w+)\) \{ => public boolean mouseDragged(double nxX, double nxY, int nxB, double $2, double $3) { MouseButtonEvent $1 = new MouseButtonEvent(nxX, nxY, nxB);
+public boolean mouseReleased\(MouseButtonEvent (\w+)\) \{ => public boolean mouseReleased(double nxX, double nxY, int nxB) { MouseButtonEvent $1 = new MouseButtonEvent(nxX, nxY, nxB);
+public boolean keyPressed\(KeyEvent (\w+)\) \{ => public boolean keyPressed(int nxK, int nxS, int nxM) { KeyEvent $1 = new KeyEvent(nxK, nxS, nxM);
+\bsuper\.mouseClicked\((\w+), \w+\) => super.mouseClicked($1.x(), $1.y(), $1.button())
+\bsuper\.mouseDragged\((\w+), (\w+), (\w+)\) => super.mouseDragged($1.x(), $1.y(), $1.button(), $2, $3)
+\bsuper\.mouseReleased\((\w+)\) => super.mouseReleased($1.x(), $1.y(), $1.button())
+\bsuper\.keyPressed\((\w+)\) => super.keyPressed($1.key(), $1.scancode(), $1.modifiers())
+\.matches\((e|event)\) => .matches($1.key(), $1.scancode())
+
+# World rendering: the Fabric context lived in rendering.v1 (no .world package) and named its pose stack matrixStack().
+fabric\.api\.client\.rendering\.v1\.world\.WorldRender => fabric.api.client.rendering.v1.WorldRender
+# authlib before 1.21.9: GameProfile#getName.
+\.getGameProfile\(\)\.name\(\) => .getGameProfile().getName()
+\bg\.submitOutline\( => g.renderOutline(

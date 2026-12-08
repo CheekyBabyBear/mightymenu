@@ -1,0 +1,6 @@
+# Renames from 26.1 to 26.2, applied after 26.1.renames.
+# (Screens, HUD visibility and the camera moved too: see compat/Client.java in src/mc26_2.)
+\.countRenderedSections\(\) => .visibleSections().size()
+\bd\.getRenderer\(\) => d.getDeviceInfo().name()
+\bd\.getVendor\(\) => d.getDeviceInfo().vendorName()
+\bd\.getBackendName\(\) \+ " " \+ d\.getVersion\(\) => d.getDeviceInfo().backendName() + " " + d.getDeviceInfo().driverInfo()

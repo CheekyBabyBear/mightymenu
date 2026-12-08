@@ -1,5 +1,7 @@
 package dev.nexus.client.gui;
 
+
+import dev.nexus.client.compat.Desktop;
 import dev.nexus.client.baritone.BaritoneBridge;
 import dev.nexus.client.core.ServerPolicy;
 import dev.nexus.client.core.Waypoints;
@@ -9,7 +11,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -82,7 +83,7 @@ public final class BaritoneScreen extends NexusScreen {
             Render.text(g, "Baritone is not installed.", x1 + 8, yy + 6, Theme.GOLD);
             Render.text(g, "Download the Fabric build of Baritone that matches your Minecraft version and drop it in mods/.", x1 + 8, yy + 17, Theme.TEXT_DIM);
             Render.text(g, "Nexus detects it on the next start; all controls on this page then work.", x1 + 8, yy + 27, Theme.TEXT_DIM);
-            button(g, mx, my, x2 - 140, yy + 13, x2 - 8, yy + 27, "Baritone releases", () -> Util.getPlatform().openUri("https://github.com/cabaletta/baritone/releases"));
+            button(g, mx, my, x2 - 140, yy + 13, x2 - 8, yy + 27, "Baritone releases", () -> Desktop.openUri("https://github.com/cabaletta/baritone/releases"));
             return 48;
         }
         boolean pathing = BaritoneBridge.isPathing();
@@ -154,7 +155,7 @@ public final class BaritoneScreen extends NexusScreen {
         if (Files.isDirectory(dir)) {
             try (Stream<Path> s = Files.list(dir)) { files = s.filter(Files::isRegularFile).limit(30).toList(); } catch (Exception ignored) {}
         }
-        button(g, mx, my, x1 + 4, yy, x1 + 104, yy + 14, "Open folder", () -> { try { Files.createDirectories(dir); } catch (Exception ignored) {} Util.getPlatform().openPath(dir); });
+        button(g, mx, my, x1 + 4, yy, x1 + 104, yy + 14, "Open folder", () -> { try { Files.createDirectories(dir); } catch (Exception ignored) {} Desktop.openPath(dir); });
         yy += 18;
         if (files.isEmpty()) { Render.text(g, "Put schematic files in the schematics folder to build them here.", x1 + 6, yy, Theme.TEXT_MUTED); yy += 12; }
         for (Path f : files) {

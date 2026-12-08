@@ -1,6 +1,7 @@
 client/.gradle/
 client/build/
 client/run/
+client/run-*/
 launcher/node_modules/
 launcher/dist/
 launcher/resources/mod/*.jar

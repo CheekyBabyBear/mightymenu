@@ -1,6 +1,10 @@
 package dev.nexus.client;
 
-import com.mojang.blaze3d.platform.InputConstants;
+
+
+import dev.nexus.client.compat.Client;
+import dev.nexus.client.compat.Hud;
+import dev.nexus.client.compat.Input;
 import dev.nexus.client.command.NexusCommands;
 import dev.nexus.client.config.ConfigManager;
 import dev.nexus.client.core.ClientSettings;
@@ -34,12 +38,9 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -83,9 +84,8 @@ public final class NexusClient implements ClientModInitializer {
         modules = new ModuleManager(edition);
         registerModules();
 
-        KeyMapping.Category cat = KeyMapping.Category.register(id("nexus"));
-        clickGuiKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.nexus.clickgui", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, cat));
-        zoomKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.nexus.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, cat));
+        clickGuiKey = KeyBindingHelper.registerKeyBinding(Input.keyMapping("key.nexus.clickgui", Input.KEY_RIGHT_SHIFT));
+        zoomKey = KeyBindingHelper.registerKeyBinding(Input.keyMapping("key.nexus.zoom", Input.KEY_C));
 
         config.loadShared();
         config.loadEditionState(edition);
@@ -94,25 +94,23 @@ public final class NexusClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         dailyBackup();
-        HudElementRegistry.addLast(id("hud"), (g, delta) -> {
-            if (mc.options.hideGui) return;
-            modules.renderHud(g, delta.getGameTimeDeltaPartialTick(true));
+        Hud.register((g, partialTick) -> {
+            if (Client.hudHidden()) return;
+            modules.renderHud(g, partialTick);
             notifications.render(g);
-        });
-        HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, original -> (g, delta) -> {
+        }, (g, partialTick, original) -> {
             CustomCrosshair cc = modules.get(CustomCrosshair.class);
-            if (cc.isEnabled()) cc.draw(g); else original.render(g, delta);
-        });
-        HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD, original -> (g, delta) -> {
+            if (cc.isEnabled()) cc.draw(g); else original.run();
+        }, (g, partialTick, original) -> {
             CustomScoreboard sb = modules.get(CustomScoreboard.class);
             if (!sb.begin(g)) return;
-            try { original.render(g, delta); } finally { sb.end(g); }
+            try { original.run(); } finally { sb.end(g); }
         });
         WorldRenderEvents.AFTER_ENTITIES.register(ctx -> { if (mc.player != null) modules.renderWorld(ctx); });
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (screen instanceof TitleScreen) {
                 if (NexusMainMenu.showVanilla) NexusMainMenu.showVanilla = false;
-                else if (settings.customMenu.get()) client.setScreen(new NexusMainMenu());
+                else if (settings.customMenu.get()) Client.setScreen(new NexusMainMenu());
             } else if (screen instanceof DisconnectedScreen) {
                 ScreenEvents.afterRender(screen).register((s, g, mx, my, d) -> {
                     String t = modules.get(AutoReconnect.class).countdownText();
@@ -164,12 +162,12 @@ public final class NexusClient implements ClientModInitializer {
     }
 
     private void tick(Minecraft mc) {
-        while (clickGuiKey.consumeClick()) if (mc.screen == null) mc.setScreen(new ClickGuiScreen());
-        if (mc.screen == null && mc.getWindow() != null) {
+        while (clickGuiKey.consumeClick()) if (Client.screen() == null) Client.setScreen(new ClickGuiScreen());
+        if (Client.screen() == null && mc.getWindow() != null) {
             for (Module m : modules.modules()) {
                 int key = m.keybind.get();
                 if (key < 0) continue;
-                boolean down = InputConstants.isKeyDown(mc.getWindow(), key);
+                boolean down = Input.isDown(key);
                 boolean was = keyStates.getOrDefault(key, false);
                 if (down && !was) m.toggle();
                 keyStates.put(key, down);

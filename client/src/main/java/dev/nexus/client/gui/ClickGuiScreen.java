@@ -1,5 +1,9 @@
 package dev.nexus.client.gui;
 
+
+
+import dev.nexus.client.compat.Client;
+import dev.nexus.client.compat.Input;
 import dev.nexus.client.NexusClient;
 import dev.nexus.client.core.Edition;
 import dev.nexus.client.module.Category;
@@ -21,7 +25,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -158,7 +161,7 @@ public final class ClickGuiScreen extends Screen {
 
         // bottom buttons
         int bby = py2 - 38;
-        button(g, mx, my, px1 + 8, bby, px1 + SIDEBAR_W - 8, bby + 14, "HUD Editor", () -> minecraft.setScreen(new HudEditorScreen(this)));
+        button(g, mx, my, px1 + 8, bby, px1 + SIDEBAR_W - 8, bby + 14, "HUD Editor", () -> Client.setScreen(new HudEditorScreen(this)));
         Render.textCentered(g, "Mode is set in the launcher", px1 + SIDEBAR_W / 2, bby + 21, 0xFF7A7A90);
 
         // search bar background
@@ -237,7 +240,13 @@ public final class ClickGuiScreen extends Screen {
                     g.pose().popMatrix();
                     if (hov) status = m.compat.explanation + (m.compatibilityNote() != null ? "  " + m.compatibilityNote() : "");
                 } else if (m.restricted) Render.text(g, "⚠", x1 + 12 + Render.width(m.name), y + 3, 0xFFFFD166);
-                Render.text(g, trim(m.description, x2 - x1 - 90), x1 + 10, y + 12, 0xFF7A7A90);
+                String unsupported = m.unsupportedReason();
+                if (unsupported != null) {
+                    Render.text(g, trim("Not available on " + dev.nexus.client.compat.VersionSupport.minecraftVersion(), x2 - x1 - 90), x1 + 10, y + 12, 0xFFFF7A85);
+                    if (hov) status = "Not available on " + dev.nexus.client.compat.VersionSupport.minecraftVersion() + ": " + unsupported;
+                } else {
+                    Render.text(g, trim(m.description, x2 - x1 - 90), x1 + 10, y + 12, 0xFF7A7A90);
+                }
                 // toggle switch
                 int sx = x2 - 34, sy = y + 6;
                 Render.roundRect(g, sx, sy, sx + 22, sy + 10, 5, Render.lerpColor(0xFF2A2A36, nc.accent(), ta));
@@ -414,11 +423,11 @@ public final class ClickGuiScreen extends Screen {
     private void drawTools(GuiGraphics g, int mx, int my, int x1, int y1, int x2) {
         record Tool(String icon, String name, String desc, Runnable open) {}
         List<Tool> tools = List.of(
-                new Tool("⚡", "Performance", "FPS, lows, memory, CPU/GPU and module costs", () -> minecraft.setScreen(new PerformanceScreen(this))),
-                new Tool("⬢", "Mod Manager", "Mods, updates, mod profiles and config backups", () -> minecraft.setScreen(new ModManagerScreen(this))),
-                new Tool("⛏", "Baritone", "Pathing, mining, farming and building (needs Baritone)", () -> minecraft.setScreen(new BaritoneScreen(this))),
-                new Tool("▣", "Screenshots", "Browse, open, copy and delete screenshots", () -> minecraft.setScreen(new ScreenshotScreen(this))),
-                new Tool("✎", "HUD Editor", "Drag and scale HUD elements", () -> minecraft.setScreen(new HudEditorScreen(this))));
+                new Tool("⚡", "Performance", "FPS, lows, memory, CPU/GPU and module costs", () -> Client.setScreen(new PerformanceScreen(this))),
+                new Tool("⬢", "Mod Manager", "Mods, updates, mod profiles and config backups", () -> Client.setScreen(new ModManagerScreen(this))),
+                new Tool("⛏", "Baritone", "Pathing, mining, farming and building (needs Baritone)", () -> Client.setScreen(new BaritoneScreen(this))),
+                new Tool("▣", "Screenshots", "Browse, open, copy and delete screenshots", () -> Client.setScreen(new ScreenshotScreen(this))),
+                new Tool("✎", "HUD Editor", "Drag and scale HUD elements", () -> Client.setScreen(new HudEditorScreen(this))));
         int cols = 2, gap = 6, w = (x2 - x1 - 8 - gap) / cols, h = 34;
         for (int i = 0; i < tools.size(); i++) {
             Tool t = tools.get(i);
@@ -567,19 +576,19 @@ public final class ClickGuiScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (editingText != null && textEdit.isFocused()) {
-            if (event.key() == GLFW.GLFW_KEY_ENTER || event.key() == GLFW.GLFW_KEY_KP_ENTER) { commitText(); return true; }
-            if (event.key() == GLFW.GLFW_KEY_ESCAPE) { editingText = null; textEdit.visible = false; return true; }
+            if (event.key() == Input.KEY_ENTER || event.key() == Input.KEY_KP_ENTER) { commitText(); return true; }
+            if (event.key() == Input.KEY_ESCAPE) { editingText = null; textEdit.visible = false; return true; }
             return super.keyPressed(event);
         }
-        if (dropdown != null && event.key() == GLFW.GLFW_KEY_ESCAPE) { dropdown = null; return true; }
+        if (dropdown != null && event.key() == Input.KEY_ESCAPE) { dropdown = null; return true; }
         if (listening != null) {
             int key = event.key();
-            ((KeySetting) listening).set(key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_BACKSPACE ? -1 : key);
+            ((KeySetting) listening).set(key == Input.KEY_ESCAPE || key == Input.KEY_BACKSPACE ? -1 : key);
             listening = null;
             listeningModule = null;
             return true;
         }
-        if (event.key() == GLFW.GLFW_KEY_ESCAPE) { onClose(); return true; }
+        if (event.key() == Input.KEY_ESCAPE) { onClose(); return true; }
         if (super.keyPressed(event)) return true;
         if (!search.isFocused() && !profileName.isFocused() && !textEdit.isFocused() && event.key() == net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(nc.clickGuiKey()).getValue()) { onClose(); return true; }
         return false;

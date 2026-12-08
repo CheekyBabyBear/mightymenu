@@ -1,0 +1,6 @@
+# Renames from 1.21.1 back to 1.20.6, applied after 1.21.1.renames.
+# No DeltaTracker before 1.21: the frame's partial tick comes from Minecraft#getFrameTime.
+\bmc\.getTimer\(\)\.getGameTimeDeltaPartialTick\(true\) => mc.getFrameTime()
+\bResourceLocation\.fromNamespaceAndPath\( => new ResourceLocation(
+\bUtil\.getPlatform\(\)\.openPath\((\w+)\) => Util.getPlatform().openFile($1.toFile())
+\bnet\.minecraft\.client\.gui\.screens\.options\.OptionsScreen\b => net.minecraft.client.gui.screens.OptionsScreen

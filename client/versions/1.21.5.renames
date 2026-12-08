@@ -1,0 +1,14 @@
+# Renames from 1.21.8 back to 1.21.5, applied after 1.21.8.renames.
+# Before 1.21.6 GUI drawing used a 3D PoseStack: push/pop are pushPose/popPose, translate and scale take z.
+\.pose\(\)\.pushMatrix\(\) => .pose().pushPose()
+\.pose\(\)\.popMatrix\(\) => .pose().popPose()
+\.pose\(\)\.translate\(([^,;]+), ([^,;]+)\); => .pose().translate($1, $2, 0);
+\.pose\(\)\.scale\(([^,;]+), ([^,;]+)\); => .pose().scale($1, $2, 1);
+# No Camera#position() before 1.21.6.
+\bClient\.camera\(\)\.position\(\) => Client.camera().getPosition()
+# Textured GUI blits took a RenderType factory before RenderPipelines.
+\bg\.blit\(RenderPipelines\.GUI_TEXTURED, => g.blit(net.minecraft.client.renderer.RenderType::guiTextured,
+^import net\.minecraft\.client\.renderer\.RenderPipelines;$ => ""
+\bSharedConstants\.getCurrentVersion\(\)\.name\(\) => SharedConstants.getCurrentVersion().getName()
+# Screen#render drew the background before 1.21.6; Nexus screens draw theirs first (ScreenRenderOrderMixin skips the vanilla call).
+public void render\(GuiGraphics g, int (\w+), int (\w+), float (\w+)\) \{ => public void render(GuiGraphics g, int $1, int $2, float $3) { renderBackground(g, $1, $2, $3);

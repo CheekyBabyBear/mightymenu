@@ -1,5 +1,7 @@
 package dev.nexus.client.gui;
 
+
+import dev.nexus.client.compat.Desktop;
 import dev.nexus.client.config.BackupManager;
 import dev.nexus.client.modmanager.ModEntry;
 import dev.nexus.client.modmanager.ModManager;
@@ -9,10 +11,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
-import org.lwjgl.PointerBuffer;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -112,7 +110,7 @@ public final class ModManagerScreen extends NexusScreen {
 
         // actions
         button(g, mx, my, x1 + 2, y, x1 + 96, y + 14, "Import .jar", this::importJar);
-        button(g, mx, my, x1 + 100, y, x1 + 196, y + 14, "Open folder", () -> Util.getPlatform().openPath(mm.modsDir()));
+        button(g, mx, my, x1 + 100, y, x1 + 196, y + 14, "Open folder", () -> Desktop.openPath(mm.modsDir()));
         button(g, mx, my, x1 + 200, y, x1 + 330, y + 14, checking ? "Checking..." : "Check for updates", this::checkUpdates, !checking);
         button(g, mx, my, x1 + 334, y, x1 + 400, y + 14, "Refresh", () -> { mm.refresh(); selected = null; });
         if (mm.pendingCount() > 0) button(g, mx, my, x2 - 130, y, x2 - 2, y + 14, "Undo queued (" + mm.pendingCount() + ")", () -> { mm.clearPending(); status = "Queued changes cleared"; });
@@ -228,10 +226,8 @@ public final class ModManagerScreen extends NexusScreen {
 
     private void importJar() {
         String picked;
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            PointerBuffer filters = stack.mallocPointer(1);
-            filters.put(stack.UTF8("*.jar")).flip();
-            picked = TinyFileDialogs.tinyfd_openFileDialog("Import Fabric mod", "", filters, "Fabric mod (*.jar)", false);
+        try {
+            picked = Desktop.pickFile("Import Fabric mod", "*.jar", "Fabric mod (*.jar)");
         } catch (Throwable t) {
             status = "File picker unavailable: put jars in the mods folder instead";
             return;
@@ -272,7 +268,7 @@ public final class ModManagerScreen extends NexusScreen {
         button(g, mx, my, x1 + 2, y, x1 + 110, y + 14, "Back up now", () -> {
             try { status = "Created " + backups.create("manual").getFileName(); } catch (Exception ex) { status = "Backup failed: " + ex.getMessage(); }
         });
-        button(g, mx, my, x1 + 114, y, x1 + 210, y + 14, "Open folder", () -> { try { java.nio.file.Files.createDirectories(backups.dir()); } catch (Exception ignored) {} Util.getPlatform().openPath(backups.dir()); });
+        button(g, mx, my, x1 + 114, y, x1 + 210, y + 14, "Open folder", () -> { try { java.nio.file.Files.createDirectories(backups.dir()); } catch (Exception ignored) {} Desktop.openPath(backups.dir()); });
         String pend = backups.pendingRestore();
         if (pend != null) button(g, mx, my, x2 - 150, y, x2 - 2, y + 14, "Cancel queued restore", () -> { try { backups.cancelRestore(); status = "Restore cancelled"; } catch (Exception ignored) {} });
         y += 20;

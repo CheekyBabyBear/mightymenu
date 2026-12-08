@@ -1,0 +1,3 @@
+# Renames from 26.2 to 26.3, applied after 26.2.renames.
+new OptionsScreen\(this, minecraft\.options, minecraft\.level != null\) => new OptionsScreen(this, minecraft.options)
+com\.mojang\.blaze3d\.systems\.GpuDevice => com.mojang.renderpearl.api.device.GpuDevice

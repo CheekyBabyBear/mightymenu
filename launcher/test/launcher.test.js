@@ -250,3 +250,27 @@ test('account switcher picker only accepts verified IAS files from Modrinth', ()
   assert.ok(ias.installedIn(dir));
   return assert.rejects(() => ias.install(path.join(dir, 'x'), '1.21.11', 'neoforge'), /Fabric and Quilt/);
 });
+
+test('every supported Minecraft version has a bundled client jar target', () => {
+  const launch = require('../src/core/launch');
+  assert.strictEqual(launch.modTargetFor('1.21.9'), '1.21.10');
+  assert.strictEqual(launch.modTargetFor('1.20'), '1.20.1');
+  assert.strictEqual(launch.modTargetFor('26.2'), '26.2');
+  const dir = path.join(process.env.NEXUS_HOME, 'modjars');
+  fs.mkdirSync(dir, { recursive: true });
+  const targets = ['26.3', '26.2', '26.1.2', '1.21.11', '1.21.10', '1.21.8', '1.21.5', '1.21.4', '1.21.1', '1.20.6', '1.20.4', '1.20.1'];
+  for (const t of targets) fs.writeFileSync(path.join(dir, `nexus-client-0.1.0+mc${t}.jar`), 'x');
+  fs.writeFileSync(path.join(dir, 'nexus-client-0.1.0+mc1.21.11-sources.jar'), 'x');
+  const old = process.env.NEXUS_MOD_DIR;
+  process.env.NEXUS_MOD_DIR = dir;
+  try {
+    const news = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'resources', 'news.json'), 'utf8'));
+    for (const v of news.supported) {
+      const jar = launch.bundledModFor(v);
+      assert.ok(jar, `no jar for ${v}`);
+      assert.ok(jar.endsWith(`+mc${launch.modTargetFor(v)}.jar`), `${v} -> ${jar}`);
+    }
+  } finally {
+    if (old === undefined) delete process.env.NEXUS_MOD_DIR; else process.env.NEXUS_MOD_DIR = old;
+  }
+});

@@ -1,0 +1,9 @@
+# Renames from 1.21.5 back to 1.21.4, applied after 1.21.5.renames.
+# Inventory#selected was a public field before 1.21.5.
+\.getSelectedSlot\(\) => .selected
+\.setSelectedSlot\(([^;]+)\); => .selected = $1;
+# No scaled mouse position helper before 1.21.5.
+\bminecraft\.mouseHandler\.getScaledXPos\(minecraft\.getWindow\(\)\) => minecraft.mouseHandler.xpos() * minecraft.getWindow().getGuiScaledWidth() / minecraft.getWindow().getScreenWidth()
+\bminecraft\.mouseHandler\.getScaledYPos\(minecraft\.getWindow\(\)\) => minecraft.mouseHandler.ypos() * minecraft.getWindow().getGuiScaledHeight() / minecraft.getWindow().getScreenHeight()
+# DynamicTexture had no label before 1.21.5.
+new DynamicTexture\(\(\) -> "[^"]*", (\w+)\) => new DynamicTexture($1)
