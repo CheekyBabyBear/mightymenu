@@ -62,6 +62,10 @@ public abstract class Module {
     public List<Setting<?>> settings() { return Collections.unmodifiableList(settings); }
 
     public boolean availableIn(Edition e) { return category.editions.contains(e); }
+
+    /** Null when the module runs on this Minecraft version, else why it does not (see VersionSupport). */
+    public String unsupportedReason() { return dev.nexus.client.compat.VersionSupport.unsupportedReason(name); }
+    public boolean supportedOnThisVersion() { return unsupportedReason() == null; }
     public boolean isEnabled() { return enabled; }
     public boolean isFavorite() { return favorite; }
     public void setFavorite(boolean f) { favorite = f; }
@@ -74,6 +78,10 @@ public abstract class Module {
         if (value == enabled) return;
         if (value) {
             if (!availableIn(NexusClient.get().edition())) return;
+            if (!supportedOnThisVersion()) {
+                if (notify) NexusClient.get().notifications().push(name, "Not available on " + dev.nexus.client.compat.VersionSupport.minecraftVersion(), 0xFFFF5470);
+                return;
+            }
             if (restricted && !ServerPolicy.restrictedAllowedHere()) {
                 NexusClient.get().notifications().push(name, "Blocked on this server. Use /nexus server allow if its rules permit it.", 0xFFFF5470);
                 return;

@@ -237,7 +237,13 @@ public final class ClickGuiScreen extends Screen {
                     g.pose().popMatrix();
                     if (hov) status = m.compat.explanation + (m.compatibilityNote() != null ? "  " + m.compatibilityNote() : "");
                 } else if (m.restricted) Render.text(g, "⚠", x1 + 12 + Render.width(m.name), y + 3, 0xFFFFD166);
-                Render.text(g, trim(m.description, x2 - x1 - 90), x1 + 10, y + 12, 0xFF7A7A90);
+                String unsupported = m.unsupportedReason();
+                if (unsupported != null) {
+                    Render.text(g, trim("Not available on " + dev.nexus.client.compat.VersionSupport.minecraftVersion(), x2 - x1 - 90), x1 + 10, y + 12, 0xFFFF7A85);
+                    if (hov) status = "Not available on " + dev.nexus.client.compat.VersionSupport.minecraftVersion() + ": " + unsupported;
+                } else {
+                    Render.text(g, trim(m.description, x2 - x1 - 90), x1 + 10, y + 12, 0xFF7A7A90);
+                }
                 // toggle switch
                 int sx = x2 - 34, sy = y + 6;
                 Render.roundRect(g, sx, sy, sx + 22, sy + 10, 5, Render.lerpColor(0xFF2A2A36, nc.accent(), ta));

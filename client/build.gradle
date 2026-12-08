@@ -4,17 +4,23 @@ plugins {
     id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
 }
 
-// ---- Minecraft target selection (-Pmc=26.2, default from gradle.properties) ----
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
+// =====================================================================================
+//  Minecraft target selection: -Pmc=<version>, default from gradle.properties.
+//  Everything a target needs is described in versions/<mc>.properties (see docs/VERSIONS.md).
+// =====================================================================================
 def mcTarget = project.property('mc').toString()
 def targetFile = file("versions/${mcTarget}.properties")
 if (!targetFile.exists()) throw new GradleException("Unknown Minecraft target '${mcTarget}': no ${targetFile}")
 def target = new Properties()
 targetFile.withInputStream { target.load(it) }
-target.each { k, v -> project.ext.set(k.toString(), v.toString()) }
+target.each { k, v -> project.ext.set(k.toString(), v.toString().trim()) }
 def remap = project.ext.remap.toBoolean()
 def javaVersion = project.ext.java_version.toInteger()
-// Overlay source set name, e.g. mc1_21_11 / mc26_2
-def overlay = 'mc' + mcTarget.replace('.', '_').replace('-', '_')
+def isDefaultTarget = mcTarget == '1.21.11'
+def listProp = { String key -> target.getProperty(key, '').split(',').collect { it.trim() }.findAll { it } }
 
 apply plugin: (remap ? 'fabric-loom' : 'net.fabricmc.fabric-loom')
 
@@ -22,35 +28,50 @@ version = "${project.mod_version}+mc${project.minecraft_version}"
 group = project.maven_group
 base { archivesName = project.archives_base_name }
 
+// Each target keeps its own build folder so switching targets does not recompile everything;
+// every target's jar still lands in build/libs. 1.21.11 keeps the plain build/ folder.
+if (!isDefaultTarget) layout.buildDirectory = file("build/targets/${mcTarget}")
+base { libsDirectory = file('build/libs') }
+
 repositories {
     mavenCentral()
 }
 
-// ---- Version adapter ----
-// Common code lives in src/main/java. Per-version code lives in src/<overlay>/java; a file there
-// with the same path as a common file replaces it for that target. versions/<mc>.renames lists
-// pure API renames (one "regex => replacement" per line) applied to the common code for that
-// target, so a rename like GuiGraphics -> GuiGraphicsExtractor does not need a copy of every file.
-def overlayJava = file("src/${overlay}/java")
-def renamesFile = file("versions/${mcTarget}.renames")
+// =====================================================================================
+//  Version adapter: the sources compiled for a target are put together from
+//   1. overlays   src/<overlay>/java for each overlay listed in the target's "overlays"
+//                 (first listed wins); a file there replaces the common file with the same path,
+//   2. common     src/main/java, with the target's rename lists applied in order
+//                 (versions/<name>.renames, one "regex => replacement" per line: pure API renames),
+//   minus any common file listed in "exclude" in versions/<mc>.support.json.
+// =====================================================================================
+def overlays = listProp('overlays')
+def renameFiles = listProp('renames').collect { file("versions/${it}.renames") }
+renameFiles.each { if (!it.exists()) throw new GradleException("Missing rename list ${it}") }
 def renames = []
-if (renamesFile.exists()) {
-    renamesFile.eachLine('UTF-8') { line ->
+renameFiles.each { f ->
+    f.eachLine('UTF-8') { line ->
         def t = line.trim()
         if (t.isEmpty() || t.startsWith('#')) return
         def parts = t.split(/\s+=>\s+/, 2)
-        if (parts.length != 2) throw new GradleException("Bad line in ${renamesFile.name}: ${line}")
+        if (parts.length != 2) throw new GradleException("Bad line in ${f.name}: ${line}")
         renames << [java.util.regex.Pattern.compile(parts[0]), parts[1] == '""' ? '' : parts[1]]
     }
 }
-def generatedJava = layout.buildDirectory.dir("generated/nexus/${overlay}/java")
+
+def supportFile = file("versions/${mcTarget}.support.json")
+def support = supportFile.exists() ? new JsonSlurper().parse(supportFile, 'UTF-8') : [:]
+def excluded = (support.exclude ?: []) as List<String>
+def disabledMixins = (support.disabledMixins ?: [:]) as Map<String, String>
+def unsupportedModules = (support.unsupportedModules ?: [:]) as Map<String, String>
+
+def genRoot = layout.buildDirectory.dir("generated/nexus")
 def prepareVersionSources = tasks.register('prepareVersionSources', Sync) {
-    // Overlay files decide which common files are left out, so they are inputs too.
-    inputs.files(overlayJava).withPropertyName('overlay')
     inputs.property 'renames', renames.collect { it[0].pattern() + ' => ' + it[1] }.join('\n')
+    inputs.property 'excluded', excluded.join(',')
+    overlays.each { o -> from("src/${o}/java") }
     from('src/main/java') {
-        // Common files replaced by the overlay are left out.
-        eachFile { d -> if (new File(overlayJava, d.path).exists()) d.exclude() }
+        excluded.each { exclude it }
         if (!renames.isEmpty()) {
             filter { String l ->
                 def out = l
@@ -59,25 +80,50 @@ def prepareVersionSources = tasks.register('prepareVersionSources', Sync) {
             }
         }
     }
-    into generatedJava
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE // the first source of a path wins
     filteringCharset = 'UTF-8'
+    into genRoot.map { it.dir('java') }
 }
+
+// Per-target resources: the version support data read by
+// dev.nexus.client.compat.VersionSupport, and overlay resources.
+def prepareVersionResources = tasks.register('prepareVersionResources') {
+    def out = genRoot.map { it.dir('resources') }
+    inputs.property 'support', JsonOutput.toJson([mc: project.minecraft_version, modules: unsupportedModules, mixins: disabledMixins])
+    outputs.dir out
+    doLast {
+        def dir = out.get().asFile
+        project.delete(dir)
+        dir.mkdirs()
+        new File(dir, 'nexus-support.json').setText(JsonOutput.prettyPrint(JsonOutput.toJson(
+                [mc: project.minecraft_version, unsupportedModules: unsupportedModules, disabledMixins: disabledMixins])), 'UTF-8')
+    }
+}
+
+// Kept outside build/ so "clean" (which runs after configuration) cannot delete it.
+def awDir = file(".gradle/nexus-aw/${mcTarget}")
 
 sourceSets {
     main {
-        java { srcDirs = [generatedJava, overlayJava] }
-        resources { srcDir "src/${overlay}/resources" }
+        // Registering the tasks themselves as source folders wires the task dependencies.
+        java { srcDirs = []; srcDir(prepareVersionSources) }
+        resources {
+            srcDirs = ['src/main/resources'] + overlays.collect { "src/${it}/resources" }
+            srcDir(prepareVersionResources)
+            srcDir(awDir) // written while configuring, see below
+        }
     }
 }
-tasks.named('compileJava') { dependsOn prepareVersionSources }
-tasks.matching { it.name == 'sourcesJar' }.configureEach { dependsOn prepareVersionSources }
 
+// Loom reads the access widener while configuring, so write its header now as well.
+def awFile = new File(awDir, 'nexus.accesswidener')
+def awHeader = "accessWidener v2 ${project.aw_namespace}" + System.lineSeparator()
+if (!awFile.exists() || awFile.text != awHeader) { awFile.parentFile.mkdirs(); awFile.text = awHeader }
 loom {
-    accessWidenerPath = file("src/${overlay}/resources/nexus.accesswidener")
+    accessWidenerPath = awFile
     // Dev runs keep their worlds and options apart per target (1.21.11 keeps the old run/ folder).
-    if (mcTarget != '1.21.11') runs.configureEach { runDir = "run-${mcTarget}" }
+    if (!isDefaultTarget) runs.configureEach { runDir = "run-${mcTarget}" }
 }
-
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     if (remap) {
@@ -98,12 +144,23 @@ processResources {
     def props = [
         "version": project.version,
         "minecraft_version": project.minecraft_version,
+        "minecraft_range": project.findProperty('minecraft_range') ?: "~${project.minecraft_version}",
         "java_version": project.java_version,
         "loader_min": project.loader_min,
     ]
+    def mixinsExcluded = disabledMixins.keySet() as List
     inputs.properties props
-    filesMatching(["fabric.mod.json", "nexus.mixins.json"]) {
+    inputs.property 'disabledMixins', mixinsExcluded.join(',')
+    filesMatching("fabric.mod.json") { expand props }
+    filesMatching("nexus.mixins.json") {
         expand props
+        // Mixins disabled for this target are left out of the mixin config.
+        filter { String l -> mixinsExcluded.any { l.trim() == "\"${it}\"," || l.trim() == "\"${it}\"" } ? null : l }
+    }
+    // A trailing comma can be left behind when the last mixin is removed; keep the JSON valid.
+    doLast {
+        def f = new File(destinationDir, 'nexus.mixins.json')
+        if (f.exists()) f.setText(f.getText('UTF-8').replaceAll(/,(\s*\])/, '$1'), 'UTF-8')
     }
 }
 
@@ -120,3 +177,32 @@ java {
 }
 
 test { useJUnitPlatform() }
+
+// =====================================================================================
+//  buildAll: builds every target in versions/targets.txt, one after the other, into build/libs.
+//  Run: gradlew buildAll   (or a subset: gradlew buildAll -Ptargets=26.2,1.20.1)
+// =====================================================================================
+tasks.register('buildAll') {
+    group = 'build'
+    description = 'Builds nexus-client-<ver>+mc<mc>.jar for every Minecraft target.'
+    doLast {
+        def list = project.hasProperty('targets')
+                ? project.property('targets').toString().split(',').collect { it.trim() }
+                : file('versions/targets.txt').readLines().collect { it.trim() }.findAll { it && !it.startsWith('#') }
+        def wrapper = file(System.getProperty('os.name').toLowerCase().contains('win') ? 'gradlew.bat' : 'gradlew').absolutePath
+        def results = [:]
+        list.each { mc ->
+            logger.lifecycle("==> Building Minecraft ${mc}")
+            def r = project.providers.exec {
+                workingDir projectDir
+                commandLine wrapper, 'build', "-Pmc=${mc}", '--console=plain'
+                ignoreExitValue = true
+            }
+            def code = r.result.get().exitValue
+            results[mc] = code == 0 ? 'OK' : 'FAILED'
+            if (code != 0) logger.error(r.standardOutput.asText.get().readLines().takeRight(40).join('\n'))
+        }
+        results.each { k, v -> logger.lifecycle(String.format('%-10s %s', k, v)) }
+        if (results.values().any { it != 'OK' }) throw new GradleException("Some targets failed: ${results.findAll { it.value != 'OK' }.keySet()}")
+    }
+}
