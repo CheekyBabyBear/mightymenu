@@ -4,14 +4,13 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.nexus.client.NexusClient;
 import dev.nexus.client.modules.normal.Freelook;
 import net.minecraft.client.Camera;
+import com.llamalad7.mixinextras.sugar.Local;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import dev.nexus.client.modules.nexus.render.Freecam;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 @Mixin(Camera.class)
@@ -22,7 +21,8 @@ public abstract class CameraMixin {
 
     /** Freecam: replace the camera position and angles after vanilla set them up. */
     @Inject(method = "setup", at = @At("TAIL"))
-    private void nexus$freecam(Level level, Entity entity, boolean detachedIn, boolean mirror, float partial, CallbackInfo ci) {
+    // Only the partial tick is taken (@Local): setup's other parameters differ between versions.
+    private void nexus$freecam(CallbackInfo ci, @Local(argsOnly = true) float partial) {
         if (!NexusClient.ready()) return;
         Freecam f = NexusClient.get().modules().get(Freecam.class);
         if (!f.active()) return;
