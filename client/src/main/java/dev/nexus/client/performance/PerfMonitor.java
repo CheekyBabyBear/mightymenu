@@ -1,7 +1,5 @@
 package dev.nexus.client.performance;
 
-import com.mojang.blaze3d.systems.GpuDevice;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 
 import java.lang.management.ManagementFactory;
@@ -83,8 +81,8 @@ public final class PerfMonitor {
         renderDistance = mc.options.getEffectiveRenderDistance();
         if ("?".equals(gpu)) {
             try {
-                GpuDevice d = RenderSystem.tryGetDevice();
-                if (d != null) { gpu = d.getRenderer(); gpuVendor = d.getVendor(); gpuApi = d.getBackendName() + " " + d.getVersion(); }
+                String[] info = dev.nexus.client.compat.Gpu.info();
+                if (info != null) { gpu = info[0]; gpuVendor = info[1]; gpuApi = info[2]; }
             } catch (Throwable ignored) {}
         }
     }
