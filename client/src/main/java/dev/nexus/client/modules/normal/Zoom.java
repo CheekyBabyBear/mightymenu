@@ -1,5 +1,7 @@
 package dev.nexus.client.modules.normal;
 
+
+import dev.nexus.client.compat.Client;
 import dev.nexus.client.module.Category;
 import dev.nexus.client.module.Module;
 import dev.nexus.client.module.setting.BoolSetting;
@@ -20,7 +22,7 @@ public final class Zoom extends Module {
 
     public Zoom() { super("Zoom", "Hold the zoom key to zoom in", Category.VISUAL); }
 
-    public boolean zooming() { return isEnabled() && dev.nexus.client.NexusClient.get().zoomKey().isDown() && mc.screen == null; }
+    public boolean zooming() { return isEnabled() && dev.nexus.client.NexusClient.get().zoomKey().isDown() && Client.screen() == null; }
 
     public void onScroll(double amount) {
         scrollFactor = Math.max(0.2, Math.min(5, scrollFactor * (amount > 0 ? 1.15 : 1 / 1.15)));

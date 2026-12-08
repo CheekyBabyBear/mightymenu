@@ -1,5 +1,7 @@
 package dev.nexus.client.modules.normal;
 
+
+import dev.nexus.client.compat.Client;
 import dev.nexus.client.module.Category;
 import dev.nexus.client.module.Module;
 import dev.nexus.client.module.setting.BoolSetting;
@@ -28,7 +30,7 @@ public final class CustomCrosshair extends Module {
     }
 
     public void draw(GuiGraphics g) {
-        if (mc.options.hideGui || !mc.options.getCameraType().isFirstPerson()) return;
+        if (Client.hudHidden() || !mc.options.getCameraType().isFirstPerson()) return;
         int cx = g.guiWidth() / 2, cy = g.guiHeight() / 2;
         int c = (targetColor.get() && mc.crosshairPickEntity instanceof LivingEntity) ? target.get() : color.get();
         int s = size.getInt(), gp = gap.getInt(), t = thickness.getInt(), h = t / 2;

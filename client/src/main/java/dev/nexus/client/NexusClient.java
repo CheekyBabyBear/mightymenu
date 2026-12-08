@@ -1,6 +1,8 @@
 package dev.nexus.client;
 
 
+
+import dev.nexus.client.compat.Client;
 import dev.nexus.client.compat.Input;
 import dev.nexus.client.command.NexusCommands;
 import dev.nexus.client.config.ConfigManager;
@@ -95,7 +97,7 @@ public final class NexusClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         dailyBackup();
         HudElementRegistry.addLast(id("hud"), (g, delta) -> {
-            if (mc.options.hideGui) return;
+            if (Client.hudHidden()) return;
             modules.renderHud(g, delta.getGameTimeDeltaPartialTick(true));
             notifications.render(g);
         });
@@ -112,7 +114,7 @@ public final class NexusClient implements ClientModInitializer {
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (screen instanceof TitleScreen) {
                 if (NexusMainMenu.showVanilla) NexusMainMenu.showVanilla = false;
-                else if (settings.customMenu.get()) client.setScreen(new NexusMainMenu());
+                else if (settings.customMenu.get()) Client.setScreen(new NexusMainMenu());
             } else if (screen instanceof DisconnectedScreen) {
                 ScreenEvents.afterRender(screen).register((s, g, mx, my, d) -> {
                     String t = modules.get(AutoReconnect.class).countdownText();
@@ -164,8 +166,8 @@ public final class NexusClient implements ClientModInitializer {
     }
 
     private void tick(Minecraft mc) {
-        while (clickGuiKey.consumeClick()) if (mc.screen == null) mc.setScreen(new ClickGuiScreen());
-        if (mc.screen == null && mc.getWindow() != null) {
+        while (clickGuiKey.consumeClick()) if (Client.screen() == null) Client.setScreen(new ClickGuiScreen());
+        if (Client.screen() == null && mc.getWindow() != null) {
             for (Module m : modules.modules()) {
                 int key = m.keybind.get();
                 if (key < 0) continue;

@@ -1,6 +1,8 @@
 package dev.nexus.client.gui;
 
 
+
+import dev.nexus.client.compat.Client;
 import dev.nexus.client.compat.Input;
 import dev.nexus.client.NexusClient;
 import dev.nexus.client.util.Render;
@@ -152,5 +154,5 @@ public abstract class NexusScreen extends Screen {
     }
 
     @Override
-    public void onClose() { minecraft.setScreen(parent); }
+    public void onClose() { Client.setScreen(parent); }
 }

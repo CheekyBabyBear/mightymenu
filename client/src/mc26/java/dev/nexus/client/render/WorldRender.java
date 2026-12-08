@@ -34,7 +34,7 @@ public final class WorldRender {
         }
     }
 
-    public static Vec3 camera() { return Minecraft.getInstance().gameRenderer.mainCamera().position(); }
+    public static Vec3 camera() { return dev.nexus.client.compat.Client.camera().position(); }
 
     public static Batch lines(LevelRenderContext ctx) {
         Batch b = new Batch();
@@ -72,7 +72,7 @@ public final class WorldRender {
     }
 
     public static Vec3 tracerOrigin() {
-        var cam = Minecraft.getInstance().gameRenderer.mainCamera();
+        var cam = dev.nexus.client.compat.Client.camera();
         org.joml.Vector3fc f = cam.forwardVector();
         return cam.position().add(f.x() * 0.5, f.y() * 0.5, f.z() * 0.5);
     }

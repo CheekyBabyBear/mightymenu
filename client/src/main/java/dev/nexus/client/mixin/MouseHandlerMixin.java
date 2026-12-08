@@ -1,5 +1,7 @@
 package dev.nexus.client.mixin;
 
+
+import dev.nexus.client.compat.Client;
 import dev.nexus.client.NexusClient;
 import dev.nexus.client.modules.normal.Zoom;
 import dev.nexus.client.util.ClickTracker;
@@ -16,7 +18,7 @@ public abstract class MouseHandlerMixin {
     @Inject(method = "onButton", at = @At("HEAD"))
     private void nexus$countClicks(long window, MouseButtonInfo info, int action, CallbackInfo ci) {
         dev.nexus.client.performance.InputActivity.touch();
-        if (action == 1 && Minecraft.getInstance().screen == null) ClickTracker.click(info.button());
+        if (action == 1 && Client.screen() == null) ClickTracker.click(info.button());
     }
 
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)

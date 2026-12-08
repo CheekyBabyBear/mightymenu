@@ -1,5 +1,7 @@
 package dev.nexus.client.modules.nexus.player;
 
+
+import dev.nexus.client.compat.Client;
 import dev.nexus.client.module.Category;
 import dev.nexus.client.module.Module;
 import dev.nexus.client.module.setting.NumberSetting;
@@ -20,7 +22,7 @@ public final class AutoEat extends Module {
     }
 
     @Override public void onTick() {
-        if (!inWorld() || mc.screen != null) { stop(); return; }
+        if (!inWorld() || Client.screen() != null) { stop(); return; }
         var p = mc.player;
         var inv = p.getInventory();
         if (eating) {

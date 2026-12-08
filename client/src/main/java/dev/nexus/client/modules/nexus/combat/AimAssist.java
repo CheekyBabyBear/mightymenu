@@ -1,5 +1,7 @@
 package dev.nexus.client.modules.nexus.combat;
 
+
+import dev.nexus.client.compat.Client;
 import dev.nexus.client.NexusClient;
 import dev.nexus.client.module.Category;
 import dev.nexus.client.module.Module;
@@ -24,7 +26,7 @@ public final class AimAssist extends Module {
     public AimAssist() { super("Aim Assist", "Smoothly helps your aim toward nearby targets", Category.COMBAT, true); }
 
     @Override public void onTick() {
-        if (!inWorld() || mc.screen != null) return;
+        if (!inWorld() || Client.screen() != null) return;
         if (onlyAttacking.get() && !mc.options.keyAttack.isDown()) return;
         var p = mc.player;
         LivingEntity best = null;

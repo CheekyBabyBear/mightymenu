@@ -1,6 +1,8 @@
 package dev.nexus.client.modules.normal;
 
 
+
+import dev.nexus.client.compat.Client;
 import dev.nexus.client.compat.Input;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -44,7 +46,7 @@ public final class InventoryProfiles extends Module {
 
     @Override public void onTick() {
         if (mc.player == null) return;
-        boolean inInv = mc.screen instanceof InventoryScreen;
+        boolean inInv = Client.screen() instanceof InventoryScreen;
         boolean s = inInv && keyDown(saveKey.get()), r = inInv && keyDown(restoreKey.get());
         if (s && !saveWas) saveLayout();
         if (r && !restoreWas) { restoring = 0; wait = 0; }

@@ -1,6 +1,8 @@
 package dev.nexus.client.gui;
 
 
+
+import dev.nexus.client.compat.Client;
 import dev.nexus.client.compat.Input;
 import dev.nexus.client.NexusClient;
 import dev.nexus.client.core.Edition;
@@ -159,7 +161,7 @@ public final class ClickGuiScreen extends Screen {
 
         // bottom buttons
         int bby = py2 - 38;
-        button(g, mx, my, px1 + 8, bby, px1 + SIDEBAR_W - 8, bby + 14, "HUD Editor", () -> minecraft.setScreen(new HudEditorScreen(this)));
+        button(g, mx, my, px1 + 8, bby, px1 + SIDEBAR_W - 8, bby + 14, "HUD Editor", () -> Client.setScreen(new HudEditorScreen(this)));
         Render.textCentered(g, "Mode is set in the launcher", px1 + SIDEBAR_W / 2, bby + 21, 0xFF7A7A90);
 
         // search bar background
@@ -421,11 +423,11 @@ public final class ClickGuiScreen extends Screen {
     private void drawTools(GuiGraphics g, int mx, int my, int x1, int y1, int x2) {
         record Tool(String icon, String name, String desc, Runnable open) {}
         List<Tool> tools = List.of(
-                new Tool("⚡", "Performance", "FPS, lows, memory, CPU/GPU and module costs", () -> minecraft.setScreen(new PerformanceScreen(this))),
-                new Tool("⬢", "Mod Manager", "Mods, updates, mod profiles and config backups", () -> minecraft.setScreen(new ModManagerScreen(this))),
-                new Tool("⛏", "Baritone", "Pathing, mining, farming and building (needs Baritone)", () -> minecraft.setScreen(new BaritoneScreen(this))),
-                new Tool("▣", "Screenshots", "Browse, open, copy and delete screenshots", () -> minecraft.setScreen(new ScreenshotScreen(this))),
-                new Tool("✎", "HUD Editor", "Drag and scale HUD elements", () -> minecraft.setScreen(new HudEditorScreen(this))));
+                new Tool("⚡", "Performance", "FPS, lows, memory, CPU/GPU and module costs", () -> Client.setScreen(new PerformanceScreen(this))),
+                new Tool("⬢", "Mod Manager", "Mods, updates, mod profiles and config backups", () -> Client.setScreen(new ModManagerScreen(this))),
+                new Tool("⛏", "Baritone", "Pathing, mining, farming and building (needs Baritone)", () -> Client.setScreen(new BaritoneScreen(this))),
+                new Tool("▣", "Screenshots", "Browse, open, copy and delete screenshots", () -> Client.setScreen(new ScreenshotScreen(this))),
+                new Tool("✎", "HUD Editor", "Drag and scale HUD elements", () -> Client.setScreen(new HudEditorScreen(this))));
         int cols = 2, gap = 6, w = (x2 - x1 - 8 - gap) / cols, h = 34;
         for (int i = 0; i < tools.size(); i++) {
             Tool t = tools.get(i);

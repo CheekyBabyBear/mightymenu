@@ -1,5 +1,7 @@
 package dev.nexus.client.modules.nexus.player;
 
+
+import dev.nexus.client.compat.Client;
 import dev.nexus.client.module.Category;
 import dev.nexus.client.module.Module;
 import dev.nexus.client.module.setting.NumberSetting;
@@ -25,7 +27,7 @@ public final class AutoReconnect extends Module {
     /** Called every client tick (also when no world is loaded) by NexusClient. */
     public void screenTick() {
         if (!isEnabled() || last == null) return;
-        if (mc.screen instanceof DisconnectedScreen) {
+        if (Client.screen() instanceof DisconnectedScreen) {
             if (countdown < 0) countdown = delay.getInt() * 20;
             if (tries >= attempts.getInt()) return;
             if (--countdown <= 0) {

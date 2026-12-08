@@ -1,0 +1,55 @@
+# Pure API renames from 1.21.11 to 26.1, applied to src/main/java for 26.1 and newer targets.
+# Format: <Java regex> => <replacement>. Anything that is not a plain rename goes in
+# src/mc26_2/java (see dev.nexus.client.compat.Mc) instead.
+
+# GUI drawing: GuiGraphics became GuiGraphicsExtractor, and draw calls lost their prefixes.
+\bGuiGraphics\b => GuiGraphicsExtractor
+\bg\.drawString\( => g.text(
+\bg\.drawCenteredString\( => g.centeredText(
+\bg\.renderItemDecorations\( => g.itemDecorations(
+\bg\.renderItem\( => g.item(
+\bg\.renderOutline\( => g.outline(
+# Screen/widget rendering became render-state extraction.
+\bvoid render\(GuiGraphicsExtractor (\w+), int (\w+), int (\w+), float => void extractRenderState(GuiGraphicsExtractor $1, int $2, int $3, float
+\bsuper\.render\(g, => super.extractRenderState(g,
+\bvoid renderBackground\(GuiGraphicsExtractor\b => void extractBackground(GuiGraphicsExtractor
+\bsuper\.renderBackground\( => super.extractBackground(
+\bvoid renderWidget\(GuiGraphicsExtractor\b => void extractWidgetRenderState(GuiGraphicsExtractor
+
+# Fabric API renames
+\bClientCommandManager\b => ClientCommands
+fabric\.api\.client\.keybinding\.v1\.KeyBindingHelper => fabric.api.client.keymapping.v1.KeyMappingHelper
+\bKeyBindingHelper\.registerKeyBinding\( => KeyMappingHelper.registerKeyMapping(
+\bKeyBindingHelper\b => KeyMappingHelper
+\boriginal\.render\(g, delta\) => original.extractRenderState(g, delta)
+\bScreenEvents\.afterRender\( => ScreenEvents.afterExtract(
+
+# World rendering: WorldRenderContext/WorldRenderEvents became LevelRenderContext/LevelRenderEvents.
+# Lines are submitted while submits are collected (see src/mc26_2/java/.../render/WorldRender.java).
+fabric\.api\.client\.rendering\.v1\.world\.WorldRenderContext => fabric.api.client.rendering.v1.level.LevelRenderContext
+fabric\.api\.client\.rendering\.v1\.world\.WorldRenderEvents => fabric.api.client.rendering.v1.level.LevelRenderEvents
+\bWorldRenderContext\b => LevelRenderContext
+\bWorldRenderEvents\.AFTER_ENTITIES\b => LevelRenderEvents.COLLECT_SUBMITS
+
+
+# Chunk positions, world time
+\bc\.([xz]) ([-+]) r\b => c.$1() $2 r
+\.getDayTime\(\) => .getDefaultClockTime()
+(\w+\.getBlockPos\(\))\.getCenter\(\) => net.minecraft.world.phys.Vec3.atCenterOf($1)
+
+# Inventory clicks: ClickType became ContainerInput.
+\bClickType\b => ContainerInput
+\.handleInventoryMouseClick\( => .handleContainerInput(
+
+# Misc
+\.displayClientMessage\((.*), false\); => .sendSystemMessage($1);
+new OptionsScreen\(this, minecraft\.options\) => new OptionsScreen(this, minecraft.options, minecraft.level != null)
+
+# Mixin target methods renamed from render* to extract* in 26.1.
+method = "renderDefaultSprite" => method = "extractDefaultSprite"
+method = "renderPingIcon" => method = "extractPingIcon"
+method = "renderPanorama" => method = "extractPanorama"
+method = "renderBlurredBackground" => method = "extractBlurredBackground"
+method = "renderMenuBackground\( => method = "extractMenuBackground(
+method = "renderBackground" => method = "extractBackground"
+method = "render" => method = "extractRenderState"

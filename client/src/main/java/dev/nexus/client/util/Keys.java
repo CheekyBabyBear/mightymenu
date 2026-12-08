@@ -1,6 +1,8 @@
 package dev.nexus.client.util;
 
 
+
+import dev.nexus.client.compat.Client;
 import dev.nexus.client.compat.Input;
 import net.minecraft.client.Minecraft;
 
@@ -19,6 +21,6 @@ public final class Keys {
     /** True while a keyboard key is physically held (and no screen is open). */
     public static boolean held(int key) {
         Minecraft mc = Minecraft.getInstance();
-        return key >= 0 && mc.screen == null && mc.getWindow() != null && Input.isDown(key);
+        return key >= 0 && Client.screen() == null && mc.getWindow() != null && Input.isDown(key);
     }
 }

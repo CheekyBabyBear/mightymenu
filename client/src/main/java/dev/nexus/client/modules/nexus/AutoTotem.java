@@ -1,5 +1,7 @@
 package dev.nexus.client.modules.nexus;
 
+
+import dev.nexus.client.compat.Client;
 import dev.nexus.client.module.Category;
 import dev.nexus.client.module.Module;
 import dev.nexus.client.module.setting.NumberSetting;
@@ -15,7 +17,7 @@ public final class AutoTotem extends Module {
 
     @Override public void onTick() {
         if (!inWorld() || mc.gameMode == null) return;
-        if (mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen)) return;
+        if (Client.screen() != null && !(Client.screen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen)) return;
         if (mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) return;
         if (wait-- > 0) return;
         var inv = mc.player.getInventory();

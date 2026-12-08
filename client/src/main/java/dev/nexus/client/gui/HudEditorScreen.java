@@ -1,6 +1,8 @@
 package dev.nexus.client.gui;
 
 
+
+import dev.nexus.client.compat.Client;
 import dev.nexus.client.compat.Input;
 import dev.nexus.client.NexusClient;
 import dev.nexus.client.module.hud.HudModule;
@@ -113,7 +115,7 @@ public final class HudEditorScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent e) {
-        if (e.key() == Input.KEY_ESCAPE) { minecraft.setScreen(parent); return true; }
+        if (e.key() == Input.KEY_ESCAPE) { Client.setScreen(parent); return true; }
         return super.keyPressed(e);
     }
 

@@ -1,5 +1,7 @@
 package dev.nexus.client.gui;
 
+
+import dev.nexus.client.compat.Client;
 import dev.nexus.client.NexusClient;
 import dev.nexus.client.core.Edition;
 import dev.nexus.client.util.Render;
@@ -110,7 +112,7 @@ public final class NexusMainMenu extends Screen {
             Render.shadow(g, cx - bw / 2, by, cx + bw / 2, by + 22, 6, 4);
             Render.roundRect(g, cx - bw / 2, by, cx + bw / 2, by + 22, 6, hov ? Render.lerpColor(nc.accent(), 0xFFFFFFFF, 0.15f) : nc.accent());
             Render.textCentered(g, en.icon + "  " + en.label, cx, by + 7, 0xFFFFFFFF);
-            hits.add(new Hit(cx - bw / 2, by, cx + bw / 2, by + 22, () -> minecraft.setScreen(en.open.get())));
+            hits.add(new Hit(cx - bw / 2, by, cx + bw / 2, by + 22, () -> Client.setScreen(en.open.get())));
             by += 26;
         }
 
@@ -126,13 +128,13 @@ public final class NexusMainMenu extends Screen {
             if (hov) Render.roundRect(g, x1, y1 + th - 2, x1 + tw, y1 + th, 1, nc.accent());
             Render.textCentered(g, en.icon, x1 + tw / 2, y1 + 6, hov ? nc.accent() : Theme.SNOW);
             Render.textCentered(g, en.label, x1 + tw / 2, y1 + 20, Theme.TEXT);
-            hits.add(new Hit(x1, y1, x1 + tw, y1 + th, () -> minecraft.setScreen(en.open.get())));
+            hits.add(new Hit(x1, y1, x1 + tw, y1 + th, () -> Client.setScreen(en.open.get())));
         }
         int rows = (grid.size() + cols - 1) / cols;
         int fy = gy + rows * (th + gap) + 4;
 
         // footer: vanilla menu + quit
-        button(g, mx, my, cx - 100, fy, cx - 2, fy + 16, "Vanilla menu", () -> { showVanilla = true; minecraft.setScreen(new TitleScreen()); });
+        button(g, mx, my, cx - 100, fy, cx - 2, fy + 16, "Vanilla menu", () -> { showVanilla = true; Client.setScreen(new TitleScreen()); });
         button(g, mx, my, cx + 2, fy, cx + 100, fy + 16, "Quit game", minecraft::stop);
 
         // corners: version + account
@@ -145,7 +147,7 @@ public final class NexusMainMenu extends Screen {
         Render.roundRect(g, width - aw - 6, 6, width - 6, 22, 6, accHov ? 0x60FFFFFF : 0x35FFFFFF);
         Render.text(g, "☺ " + acc, width - aw + 2, 10, Theme.TEXT);
         if (ias) {
-            hits.add(new Hit(width - aw - 6, 6, width - 6, 22, () -> minecraft.setScreen(accountsScreen())));
+            hits.add(new Hit(width - aw - 6, 6, width - 6, 22, () -> Client.setScreen(accountsScreen())));
             if (accHov) Render.text(g, "Switch account (In-Game Account Switcher)", width - Render.width("Switch account (In-Game Account Switcher)") - 6, 26, Theme.TEXT_MUTED);
         }
         Render.text(g, "Cosmetics: planned", width - Render.width("Cosmetics: planned") - 6, height - 12, Theme.TEXT_MUTED);
@@ -166,7 +168,7 @@ public final class NexusMainMenu extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent e) {
-        if (NexusClient.get().clickGuiKey().matches(e)) { minecraft.setScreen(new ClickGuiScreen()); return true; }
+        if (NexusClient.get().clickGuiKey().matches(e)) { Client.setScreen(new ClickGuiScreen()); return true; }
         return super.keyPressed(e);
     }
 }

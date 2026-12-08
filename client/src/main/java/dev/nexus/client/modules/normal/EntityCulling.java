@@ -1,5 +1,7 @@
 package dev.nexus.client.modules.normal;
 
+
+import dev.nexus.client.compat.Client;
 import dev.nexus.client.NexusClient;
 import dev.nexus.client.module.Category;
 import dev.nexus.client.module.Module;
@@ -49,14 +51,14 @@ public final class EntityCulling extends Module {
         else if (e instanceof ArmorStand || e instanceof HangingEntity) max = decorations.get();
         else max = mobs.get();
         max *= scale();
-        var cam = mc.gameRenderer.getMainCamera().position();
+        var cam = Client.camera().position();
         boolean c = e.distanceToSqr(cam) > max * max;
         if (c) culled++;
         return c;
     }
 
     public boolean cull(BlockEntity be) {
-        var cam = mc.gameRenderer.getMainCamera().position();
+        var cam = Client.camera().position();
         double max = blockEntities.get() * scale();
         boolean c = be.getBlockPos().getCenter().distanceToSqr(cam) > max * max;
         if (c) culledBe++;

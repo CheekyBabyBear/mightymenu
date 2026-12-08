@@ -1,6 +1,8 @@
 package dev.nexus.client.modules.nexus;
 
 
+
+import dev.nexus.client.compat.Client;
 import dev.nexus.client.compat.Gameplay;
 import dev.nexus.client.NexusClient;
 import dev.nexus.client.module.Category;
@@ -35,7 +37,7 @@ public final class Triggerbot extends Module {
     }
 
     @Override public void onTick() {
-        if (!inWorld() || mc.screen != null || mc.gameMode == null) return;
+        if (!inWorld() || Client.screen() != null || mc.gameMode == null) return;
         Entity t = mc.crosshairPickEntity;
         if (!validTarget(t, players.get(), mobs.get(), ignoreFriends.get())) { lastTarget = null; seen = 0; return; }
         if (t != lastTarget) { lastTarget = t; seen = 0; }

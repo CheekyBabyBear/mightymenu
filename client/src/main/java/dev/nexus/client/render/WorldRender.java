@@ -1,5 +1,7 @@
 package dev.nexus.client.render;
 
+
+import dev.nexus.client.compat.Client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
@@ -18,7 +20,7 @@ import org.joml.Vector3f;
 public final class WorldRender {
     private WorldRender() {}
 
-    public static Vec3 camera() { return Minecraft.getInstance().gameRenderer.getMainCamera().position(); }
+    public static Vec3 camera() { return Client.camera().position(); }
 
     public static VertexConsumer lines(WorldRenderContext ctx) { return ctx.consumers().getBuffer(RenderTypes.lines()); }
 
@@ -59,7 +61,7 @@ public final class WorldRender {
 
     /** Start point for tracers: slightly in front of the camera along the view direction. */
     public static Vec3 tracerOrigin() {
-        var cam = Minecraft.getInstance().gameRenderer.getMainCamera();
+        var cam = Client.camera();
         org.joml.Vector3fc f = cam.forwardVector();
         return cam.position().add(f.x() * 0.5, f.y() * 0.5, f.z() * 0.5);
     }
