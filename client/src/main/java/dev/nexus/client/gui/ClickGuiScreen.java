@@ -1,5 +1,7 @@
 package dev.nexus.client.gui;
 
+
+import dev.nexus.client.compat.Input;
 import dev.nexus.client.NexusClient;
 import dev.nexus.client.core.Edition;
 import dev.nexus.client.module.Category;
@@ -21,7 +23,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -573,19 +574,19 @@ public final class ClickGuiScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (editingText != null && textEdit.isFocused()) {
-            if (event.key() == GLFW.GLFW_KEY_ENTER || event.key() == GLFW.GLFW_KEY_KP_ENTER) { commitText(); return true; }
-            if (event.key() == GLFW.GLFW_KEY_ESCAPE) { editingText = null; textEdit.visible = false; return true; }
+            if (event.key() == Input.KEY_ENTER || event.key() == Input.KEY_KP_ENTER) { commitText(); return true; }
+            if (event.key() == Input.KEY_ESCAPE) { editingText = null; textEdit.visible = false; return true; }
             return super.keyPressed(event);
         }
-        if (dropdown != null && event.key() == GLFW.GLFW_KEY_ESCAPE) { dropdown = null; return true; }
+        if (dropdown != null && event.key() == Input.KEY_ESCAPE) { dropdown = null; return true; }
         if (listening != null) {
             int key = event.key();
-            ((KeySetting) listening).set(key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_BACKSPACE ? -1 : key);
+            ((KeySetting) listening).set(key == Input.KEY_ESCAPE || key == Input.KEY_BACKSPACE ? -1 : key);
             listening = null;
             listeningModule = null;
             return true;
         }
-        if (event.key() == GLFW.GLFW_KEY_ESCAPE) { onClose(); return true; }
+        if (event.key() == Input.KEY_ESCAPE) { onClose(); return true; }
         if (super.keyPressed(event)) return true;
         if (!search.isFocused() && !profileName.isFocused() && !textEdit.isFocused() && event.key() == net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(nc.clickGuiKey()).getValue()) { onClose(); return true; }
         return false;

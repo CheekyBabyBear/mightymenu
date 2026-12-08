@@ -30,7 +30,7 @@ public abstract class MouseHandlerMixin {
     }
 
     @Inject(method = "onMove", at = @At("HEAD"))
-    private void nexus$activity(long window, double x, double y, CallbackInfo ci) {
+    private void nexus$activity(CallbackInfo ci) { // no parameters: onMove gained two in 26.3
         dev.nexus.client.performance.InputActivity.touch();
     }
 }

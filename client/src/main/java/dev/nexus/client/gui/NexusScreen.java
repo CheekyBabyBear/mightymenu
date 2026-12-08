@@ -1,5 +1,7 @@
 package dev.nexus.client.gui;
 
+
+import dev.nexus.client.compat.Input;
 import dev.nexus.client.NexusClient;
 import dev.nexus.client.util.Render;
 import net.minecraft.client.gui.GuiGraphics;
@@ -7,7 +9,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -146,7 +147,7 @@ public abstract class NexusScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.key() == GLFW.GLFW_KEY_ESCAPE) { onClose(); return true; }
+        if (event.key() == Input.KEY_ESCAPE) { onClose(); return true; }
         return super.keyPressed(event);
     }
 

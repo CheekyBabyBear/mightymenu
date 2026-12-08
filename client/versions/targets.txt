@@ -1,3 +1,4 @@
 # Minecraft targets built by "gradlew buildAll", newest first.
+26.3
 26.2
 1.21.11

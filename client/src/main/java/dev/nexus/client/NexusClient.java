@@ -1,6 +1,7 @@
 package dev.nexus.client;
 
-import com.mojang.blaze3d.platform.InputConstants;
+
+import dev.nexus.client.compat.Input;
 import dev.nexus.client.command.NexusCommands;
 import dev.nexus.client.config.ConfigManager;
 import dev.nexus.client.core.ClientSettings;
@@ -39,7 +40,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -84,8 +84,8 @@ public final class NexusClient implements ClientModInitializer {
         registerModules();
 
         KeyMapping.Category cat = KeyMapping.Category.register(id("nexus"));
-        clickGuiKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.nexus.clickgui", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, cat));
-        zoomKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.nexus.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, cat));
+        clickGuiKey = KeyBindingHelper.registerKeyBinding(Input.keyMapping("key.nexus.clickgui", Input.KEY_RIGHT_SHIFT, cat));
+        zoomKey = KeyBindingHelper.registerKeyBinding(Input.keyMapping("key.nexus.zoom", Input.KEY_C, cat));
 
         config.loadShared();
         config.loadEditionState(edition);
@@ -169,7 +169,7 @@ public final class NexusClient implements ClientModInitializer {
             for (Module m : modules.modules()) {
                 int key = m.keybind.get();
                 if (key < 0) continue;
-                boolean down = InputConstants.isKeyDown(mc.getWindow(), key);
+                boolean down = Input.isDown(key);
                 boolean was = keyStates.getOrDefault(key, false);
                 if (down && !was) m.toggle();
                 keyStates.put(key, down);

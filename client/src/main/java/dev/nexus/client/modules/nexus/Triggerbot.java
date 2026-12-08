@@ -1,5 +1,7 @@
 package dev.nexus.client.modules.nexus;
 
+
+import dev.nexus.client.compat.Gameplay;
 import dev.nexus.client.NexusClient;
 import dev.nexus.client.module.Category;
 import dev.nexus.client.module.Module;
@@ -40,6 +42,6 @@ public final class Triggerbot extends Module {
         if (seen++ < delay.getInt()) return;
         if (mc.player.getAttackStrengthScale(0.5f) < cooldown.getFloat()) return;
         mc.gameMode.attack(mc.player, t);
-        mc.player.swing(InteractionHand.MAIN_HAND);
+        Gameplay.swingMainHand(mc.player);
     }
 }
