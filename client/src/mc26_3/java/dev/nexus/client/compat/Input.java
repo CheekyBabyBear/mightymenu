@@ -27,7 +27,10 @@ public final class Input {
         return InputConstants.Type.KEYBOARD.getOrCreate(key).getDisplayName().getString();
     }
 
-    public static KeyMapping keyMapping(String translationKey, int defaultKey, KeyMapping.Category category) {
+    private static KeyMapping.Category category;
+
+    public static KeyMapping keyMapping(String translationKey, int defaultKey) {
+        if (category == null) category = KeyMapping.Category.register(net.minecraft.resources.Identifier.fromNamespaceAndPath("nexus", "nexus"));
         return new KeyMapping(translationKey, InputConstants.Type.KEYBOARD, defaultKey, category);
     }
 }

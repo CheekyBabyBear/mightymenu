@@ -34,8 +34,11 @@ public final class Input {
         return InputConstants.Type.KEYSYM.getOrCreate(key).getDisplayName().getString();
     }
 
-    /** A keyboard key mapping in the given category (register it with Fabric's key mapping helper). */
-    public static KeyMapping keyMapping(String translationKey, int defaultKey, KeyMapping.Category category) {
+    private static KeyMapping.Category category;
+
+    /** A keyboard key mapping in the "Nexus Client" category (register it with Fabric's key mapping helper). */
+    public static KeyMapping keyMapping(String translationKey, int defaultKey) {
+        if (category == null) category = KeyMapping.Category.register(net.minecraft.resources.Identifier.fromNamespaceAndPath("nexus", "nexus"));
         return new KeyMapping(translationKey, InputConstants.Type.KEYSYM, defaultKey, category);
     }
 }

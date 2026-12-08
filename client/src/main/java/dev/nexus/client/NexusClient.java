@@ -85,9 +85,8 @@ public final class NexusClient implements ClientModInitializer {
         modules = new ModuleManager(edition);
         registerModules();
 
-        KeyMapping.Category cat = KeyMapping.Category.register(id("nexus"));
-        clickGuiKey = KeyBindingHelper.registerKeyBinding(Input.keyMapping("key.nexus.clickgui", Input.KEY_RIGHT_SHIFT, cat));
-        zoomKey = KeyBindingHelper.registerKeyBinding(Input.keyMapping("key.nexus.zoom", Input.KEY_C, cat));
+        clickGuiKey = KeyBindingHelper.registerKeyBinding(Input.keyMapping("key.nexus.clickgui", Input.KEY_RIGHT_SHIFT));
+        zoomKey = KeyBindingHelper.registerKeyBinding(Input.keyMapping("key.nexus.zoom", Input.KEY_C));
 
         config.loadShared();
         config.loadEditionState(edition);
