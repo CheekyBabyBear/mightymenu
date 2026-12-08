@@ -10,3 +10,5 @@
 \bg\.blit\(RenderPipelines\.GUI_TEXTURED, => g.blit(net.minecraft.client.renderer.RenderType::guiTextured,
 ^import net\.minecraft\.client\.renderer\.RenderPipelines;$ => ""
 \bSharedConstants\.getCurrentVersion\(\)\.name\(\) => SharedConstants.getCurrentVersion().getName()
+# Screen#render drew the background before 1.21.6; Nexus screens draw theirs first (ScreenRenderOrderMixin skips the vanilla call).
+public void render\(GuiGraphics g, int (\w+), int (\w+), float (\w+)\) \{ => public void render(GuiGraphics g, int $1, int $2, float $3) { renderBackground(g, $1, $2, $3);

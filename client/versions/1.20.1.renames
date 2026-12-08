@@ -1,0 +1,15 @@
+# Renames from 1.20.4 back to 1.20.1, applied after 1.20.4.renames.
+# 1.20.1: renderBackground takes only the graphics, and Screen#render does not call it.
+public void renderBackground\(GuiGraphics g, int \w+, int \w+, float \w+\) \{ => public void renderBackground(GuiGraphics g) {
+\brenderBackground\(g, \w+, \w+, \w+\); => renderBackground(g);
+# 1.20.1: mouseScrolled has a single (vertical) amount.
+public boolean mouseScrolled\(double (\w+), double (\w+), double (\w+), double (\w+)\) \{ => public boolean mouseScrolled(double $1, double $2, double $4) { double $3 = 0;
+\bsuper\.mouseScrolled\((\w+), (\w+), \w+, (\w+)\) => super.mouseScrolled($1, $2, $3)
+# Server brand lived on LocalPlayer.
+\bconn\.serverBrand\(\) => mc.player.getServerBrand()
+# Trial spawners arrived in 1.20.3.
+\bbe instanceof TrialSpawnerBlockEntity\b => false
+^import net\.minecraft\.world\.level\.block\.entity\.TrialSpawnerBlockEntity;$ => ""
+# No tick rate manager before 1.20.3.
+\bMobEffectUtil\.formatDuration\((\w+), 1\.0f, [^)]*\(\)\.tickrate\(\)\) => MobEffectUtil.formatDuration($1, 1.0f)
+\.countRenderedSections\(\) => .countRenderedChunks()
