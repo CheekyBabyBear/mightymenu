@@ -94,17 +94,17 @@ public final class NexusClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         dailyBackup();
-        Hud.register((g, delta) -> {
+        Hud.register((g, partialTick) -> {
             if (Client.hudHidden()) return;
-            modules.renderHud(g, delta.getGameTimeDeltaPartialTick(true));
+            modules.renderHud(g, partialTick);
             notifications.render(g);
-        }, (g, delta, original) -> {
+        }, (g, partialTick, original) -> {
             CustomCrosshair cc = modules.get(CustomCrosshair.class);
-            if (cc.isEnabled()) cc.draw(g); else original.render(g, delta);
-        }, (g, delta, original) -> {
+            if (cc.isEnabled()) cc.draw(g); else original.run();
+        }, (g, partialTick, original) -> {
             CustomScoreboard sb = modules.get(CustomScoreboard.class);
             if (!sb.begin(g)) return;
-            try { original.render(g, delta); } finally { sb.end(g); }
+            try { original.run(); } finally { sb.end(g); }
         });
         WorldRenderEvents.AFTER_ENTITIES.register(ctx -> { if (mc.player != null) modules.renderWorld(ctx); });
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {

@@ -28,7 +28,7 @@ public abstract class ScreenBackgroundMixin {
     }
 
     @Inject(method = "renderBlurredBackground", at = @At("HEAD"), cancellable = true)
-    private void nexus$blur(GuiGraphics g, CallbackInfo ci) {
+    private void nexus$blur(CallbackInfo ci) { // no parameters: renderBlurredBackground took a float before 1.21.2
         if (nexus$on() && net.minecraft.client.Minecraft.getInstance().level == null) ci.cancel();
     }
 

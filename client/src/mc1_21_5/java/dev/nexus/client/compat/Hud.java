@@ -1,7 +1,6 @@
 package dev.nexus.client.compat;
 
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
@@ -11,15 +10,15 @@ import net.minecraft.client.gui.GuiGraphics;
 public final class Hud {
     private Hud() {}
 
-    public interface Layer { void render(GuiGraphics g, DeltaTracker delta); }
+    public interface Layer { void render(GuiGraphics g, float partialTick); }
 
-    public interface Wrapper { void render(GuiGraphics g, DeltaTracker delta, Layer original); }
+    public interface Wrapper { void render(GuiGraphics g, float partialTick, Runnable original); }
 
-    public static Wrapper crosshair = (g, d, original) -> original.render(g, d);
-    public static Wrapper scoreboard = (g, d, original) -> original.render(g, d);
+    public static Wrapper crosshair = (g, t, original) -> original.run();
+    public static Wrapper scoreboard = (g, t, original) -> original.run();
 
     public static void register(Layer overlay, Wrapper crosshairWrapper, Wrapper scoreboardWrapper) {
-        HudRenderCallback.EVENT.register(overlay::render);
+        HudRenderCallback.EVENT.register((g, delta) -> overlay.render(g, delta.getGameTimeDeltaPartialTick(true)));
         crosshair = crosshairWrapper;
         scoreboard = scoreboardWrapper;
     }

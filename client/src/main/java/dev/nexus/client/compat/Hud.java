@@ -13,14 +13,17 @@ import net.minecraft.resources.Identifier;
 public final class Hud {
     private Hud() {}
 
-    public interface Layer { void render(GuiGraphics g, DeltaTracker delta); }
+    /** Draws a HUD layer; partialTick is the game-time partial tick. */
+    public interface Layer { void render(GuiGraphics g, float partialTick); }
 
-    /** Draws instead of (or around) the vanilla element; call original to draw the vanilla one. */
-    public interface Wrapper { void render(GuiGraphics g, DeltaTracker delta, Layer original); }
+    /** Draws instead of (or around) the vanilla element; run original to draw the vanilla one. */
+    public interface Wrapper { void render(GuiGraphics g, float partialTick, Runnable original); }
 
     public static void register(Layer overlay, Wrapper crosshair, Wrapper scoreboard) {
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("nexus", "hud"), overlay::render);
-        HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, original -> (g, delta) -> crosshair.render(g, delta, original::render));
-        HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD, original -> (g, delta) -> scoreboard.render(g, delta, original::render));
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("nexus", "hud"), (g, delta) -> overlay.render(g, partial(delta)));
+        HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, original -> (g, delta) -> crosshair.render(g, partial(delta), () -> original.render(g, delta)));
+        HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD, original -> (g, delta) -> scoreboard.render(g, partial(delta), () -> original.render(g, delta)));
     }
+
+    private static float partial(DeltaTracker delta) { return delta.getGameTimeDeltaPartialTick(true); }
 }

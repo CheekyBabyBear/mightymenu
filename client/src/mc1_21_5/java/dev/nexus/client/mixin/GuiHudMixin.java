@@ -13,11 +13,11 @@ import org.spongepowered.asm.mixin.Mixin;
 public abstract class GuiHudMixin {
     @WrapMethod(method = "renderCrosshair")
     private void nexus$crosshair(GuiGraphics g, DeltaTracker delta, Operation<Void> original) {
-        Hud.crosshair.render(g, delta, (gg, dd) -> original.call(gg, dd));
+        Hud.crosshair.render(g, delta.getGameTimeDeltaPartialTick(true), () -> original.call(g, delta));
     }
 
     @WrapMethod(method = "renderScoreboardSidebar")
     private void nexus$scoreboard(GuiGraphics g, DeltaTracker delta, Operation<Void> original) {
-        Hud.scoreboard.render(g, delta, (gg, dd) -> original.call(gg, dd));
+        Hud.scoreboard.render(g, delta.getGameTimeDeltaPartialTick(true), () -> original.call(g, delta));
     }
 }
